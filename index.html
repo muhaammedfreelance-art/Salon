@@ -968,7 +968,9 @@ ACTIONS['confirm-done']=function(el){
   var useP=document.getElementById('use-pkg');
   var mkI=document.getElementById('mk-inv');
   b.status='done'; b.doneAt=Date.now();
-  bumpVisit(b.customerId?cust(b.customerId):null);
+  var visitCustomer=b.customerId?cust(b.customerId):null;
+  if(!visitCustomer && b.phone) visitCustomer=ensureCustomer(b.name||'',b.phone);
+  if(visitCustomer){ b.customerId=visitCustomer.id; if(!b.visitCounted){ bumpVisit(visitCustomer); b.visitCounted=true; } }
   if(useP && useP.checked){
     var pkg=null;
     (b.serviceIds||[]).some(function(sid){ pkg=pkgForService(b.customerId,sid); return !!pkg; });
@@ -2790,8 +2792,8 @@ function profileBody(p){
     '<div class="card"><p class="xs muted">'+(en?'Change your password or add an email. Enter your current password to save.':'تقدري تغيّري الباسورد أو تضيفي إيميل. اكتبي الباسورد الحالي عشان نحفظ التعديل.')+'</p>'+ 
     '<div class="kv"><span class="k">'+(en?'Current phone':'رقم الموبايل الحالي')+'</span><span dir="ltr">'+esc(p.phone||'')+'</span></div>'+ 
     '<label class="field"><span>'+(en?'Email':'الإيميل')+'</span><input class="input" id="me-account-email" type="email" dir="ltr" value="'+esc(p.email||'')+'" placeholder="name@example.com"></label>'+ 
-    '<label class="field"><span>'+(en?'Current password':'الباسورد الحالي')+'</span><input class="input" id="me-current-pass" type="password" dir="ltr" autocomplete="current-password"></label>'+ 
-    '<label class="field"><span>'+(en?'New password (optional)':'باسورد جديد (اختياري)')+'</span><input class="input" id="me-new-pass" type="password" dir="ltr" autocomplete="new-password"></label>'+ 
+    '<label class="field"><span>'+(en?'Current password':'الباسورد الحالي')+'</span><div class="row" style="gap:7px"><input class="input" id="me-current-pass" type="password" dir="ltr" autocomplete="current-password" style="flex:1"><button type="button" class="icon-btn" data-act="toggle-password" data-target="me-current-pass" aria-label="Show password">👁</button></div></label>'+ 
+    '<label class="field"><span>'+(en?'New password (optional)':'باسورد جديد (اختياري)')+'</span><div class="row" style="gap:7px"><input class="input" id="me-new-pass" type="password" dir="ltr" autocomplete="new-password" style="flex:1"><button type="button" class="icon-btn" data-act="toggle-password" data-target="me-new-pass" aria-label="Show password">👁</button></div></label>'+ 
     '<button class="btn btn-primary btn-block btn-sm" data-act="me-account-save">'+(en?'Save account details':'حفظ بيانات الحساب')+'</button>'+ 
     '<div class="hr"></div><label class="field"><span>'+(en?'Request a phone number change':'طلب تغيير رقم الموبايل')+'</span><input class="input" id="me-new-phone" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"></label>'+ 
     '<p class="xs muted">'+(en?'The salon will verify the new number before changing your account.':'الصالون هيتأكد من الرقم الجديد قبل ما يغيّره في حسابك.')+'</p>'+ 
@@ -2863,7 +2865,7 @@ function viewMePage(){
     '<p class="xs muted" style="margin:4px 0 8px">رقم الموبايل اللي حجزتي بيه، والباسورد اللي اخترتيه أول مرة.</p>'+
     (err?'<div class="card tight" style="background:#fdf1f2;border-color:#f2d3d7;margin:0 0 10px"><div class="small">'+esc(err)+'</div></div>':'')+
     '<label class="field"><span>رقم الموبايل</span><input class="input" id="me-phone" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" value="'+esc(phone)+'"></label>'+
-    '<label class="field"><span>الباسورد</span><input class="input" id="me-pass" type="password" dir="ltr" placeholder="••••••"></label>'+
+    '<label class="field"><span>الباسورد</span><div class="row" style="gap:7px"><input class="input" id="me-pass" type="password" dir="ltr" placeholder="••••••" style="flex:1"><button type="button" class="icon-btn" data-act="toggle-password" data-target="me-pass" aria-label="Show password">👁</button></div></label>'+
     '<button class="btn btn-primary btn-block" data-act="me-login">ادخلي على ملفي</button>'+
     '<p class="xs muted" style="margin-top:10px">نسيتي الباسورد؟ كلمي الصالون يعملك واحد جديد.</p>'+
     '</div>'+
@@ -2894,6 +2896,7 @@ ACTIONS['me-login']=function(){
 };
 ACTIONS['me-out']=function(){ meSave(null); ui.me=null; render(); toast('خرجت من ملفك'); };
 ACTIONS['me-return-booking']=function(){ var h=''; try{ h=sessionStorage.getItem('salon.lastBookingHash')||''; }catch(e){} if(h.indexOf('#book=')===0){ location.hash=h; } else { toast('ارجعي لرابط الحجز اللي وصلك من الصالون'); } };
+ACTIONS['toggle-password']=function(el){ var id=el.getAttribute('data-target'), input=document.getElementById(id); if(!input)return; var show=input.type==='password'; input.type=show?'text':'password'; el.textContent=show?'🙈':'👁'; el.setAttribute('aria-label',show?'Hide password':'Show password'); };
 ACTIONS['me-account-save']=function(){
   var m=meStore()||{}, current=(document.getElementById('me-current-pass')||{}).value||'';
   var next=(document.getElementById('me-new-pass')||{}).value||'';
@@ -4326,8 +4329,10 @@ function setpass_(body) {
   if (pass.length < 6) return { ok: false, error: 'الباسورد لازم ٦ حروف أو أرقام على الأقل' };
   setPass_(c, pass);
   writeType_('customers', customers);
+  var sessions=readType_('sessions').filter(function(x){ return x.customerId!==c.id && Number(x.exp||0)>Date.now(); });
+  writeType_('sessions',sessions);
   var out = { ok: true, rev: bumpRev_() };
-  if (shown) out.pass = shown;
+  if (shown) out.pass = pass;
   return out;
 }
 function profileOf_(c) {
