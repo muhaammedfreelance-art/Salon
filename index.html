@@ -929,8 +929,15 @@ ACTIONS['save-edit-booking']=function(el){
 };
 ACTIONS['set-status']=function(el){
   var b=bk(el.getAttribute('data-id')); if(!b) return;
-  b.status=el.getAttribute('data-status'); save(); closeSheet(); render();
-  toast(b.status==='no-show'?'اتسجلت مجتش':'اتلغى');
+  var next=el.getAttribute('data-status');
+  b.status=next;
+  if(next==='done' && !b.visitCounted){
+    var c=b.customerId?cust(b.customerId):null;
+    if(!c && b.phone) c=ensureCustomer(b.name||'',b.phone);
+    if(c){ b.customerId=c.id; bumpVisit(c); b.visitCounted=true; }
+  }
+  save(); closeSheet(); render();
+  toast(b.status==='done'?'اتسجل حضور الزيارة ✅':(b.status==='no-show'?'اتسجلت مجتش':'اتلغى'));
 };
 ACTIONS['del-booking']=function(el){
   var id=el.getAttribute('data-id');
@@ -1548,7 +1555,7 @@ ACTIONS['save-invoice']=function(){
   var pv=Math.min(pointWorth(d.pointsUsed||0), Math.max(0,sub-(+d.discount||0)));
   var total=Math.max(0, Math.round((sub-(+d.discount||0)-pv)*100)/100);
   var svcPts=items.reduce(function(a,it){ return a + (+it.points||0)*(+it.qty||0); },0);
-  var earned=svcPts>0?svcPts:pointsFor(total);
+  var earned=DB.settings.pointsOn?(svcPts>0?svcPts:pointsFor(total)):0;
   var invObj={ id:uid(), number:invoiceNumber(), customerId:c?c.id:'', name:d.name.trim(), phone:d.phone||'',
     date:d.date, items:items, discount:+d.discount||0, pointsUsed:+d.pointsUsed||0, pointsValue:Math.round(pv*100)/100,
     total:total, method:d.method, notes:d.notes||'', pointsEarned:earned, ts:Date.now(), bookingId:d.bookingId||'' };
