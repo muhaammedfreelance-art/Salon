@@ -2382,10 +2382,13 @@ function cloudCard(){
   if(!on){
     h += '<label class="field"><span>لينك السكربت (بينتهي بـ /exec)</span>'+
       '<input class="input" id="cl-url" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" value=""></label>'+
+      '<label class="field"><span>مفتاح الإدارة</span><input class="input" id="cl-admin-key" type="password" dir="ltr" autocomplete="off"></label>'+
       '<button class="btn btn-primary btn-block btn-sm" data-act="cloud-connect">اربط</button>'+
       '<button class="btn btn-sm btn-block" style="margin-top:8px" data-act="cloud-setup">خطوات الإعداد + كود Apps Script</button>';
   } else {
     h += '<div class="small muted" style="margin-top:6px;direction:ltr;word-break:break-all">'+esc(CLOUD.url)+'</div>'+
+      '<label class="field"><span>مفتاح الإدارة (خاص بالصالون)</span><input class="input" id="cl-admin-key" type="password" dir="ltr" autocomplete="off"></label>'+
+      '<button class="btn btn-sm" data-act="cloud-key-save">حفظ المفتاح</button>'+
       '<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">'+
         '<button class="btn btn-sm btn-primary" data-act="cloud-pull">نزّل من السحابة</button>'+
         '<button class="btn btn-sm" data-act="cloud-push">ارفع نسختك</button>'+
@@ -2465,9 +2468,17 @@ ACTIONS['cloud-connect']=function(){
     toast('اللينك لازم ينتهي بـ /exec (لينك الـ Web app من Apps Script)');
     return;
   }
-  if(!getAdminKey()){var k=window.prompt('مفتاح إدارة السحابة الخاص بالصالون');if(!k)return;setAdminKey(k.trim());}
+  var keyEl=document.getElementById('cl-admin-key');var k=(keyEl?keyEl.value:'').trim()||getAdminKey();
+  if(k.length<32){toast('اكتبي مفتاح الإدارة اللي حفظتيه في Apps Script');return;}
+  setAdminKey(k);
   setBackend(url); closeSheet(); render();
   connectNow(false);
+};
+ACTIONS['cloud-key-save']=function(){
+  var el=document.getElementById('cl-admin-key');var k=(el?el.value:'').trim();
+  if(k.length<32){toast('اكتبي مفتاح الإدارة اللي حفظتيه في Apps Script');return;}
+  setAdminKey(k);toast('اتحفظ على الجهاز ✅');
+  if(cloudOn()) pullState().then(function(ok){render();toast(ok?'اتصل بالسحابة ✅':'المفتاح مش مطابق أو الاتصال فشل');});
 };
 ACTIONS['copy-device-link']=function(){
   if(!cloudOn()) return;
