@@ -22,6 +22,11 @@ body{
   font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Geeza Pro","Segoe UI",Tahoma,system-ui,sans-serif;
   background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.5;
 }
+body.client-page{
+  min-height:100vh;
+  background:radial-gradient(ellipse 78% 35% at 50% -8%,rgba(168,84,111,.12),transparent 72%),radial-gradient(ellipse 56% 30% at 100% 48%,rgba(193,147,79,.08),transparent 72%),linear-gradient(180deg,#fcf8f5 0%,#f8f3f1 54%,#fbf7f4 100%);
+  background-attachment:fixed;
+}
 h1,h2,h3,h4,p{margin:0}
 a{color:var(--rose);text-decoration:none}
 button{font:inherit;color:inherit}
@@ -125,7 +130,7 @@ textarea{min-height:74px;resize:vertical}
 #toast .t.on{opacity:1;transform:none}
 
 /* booking page (customer facing) */
-.book-top{text-align:center;background:linear-gradient(140deg,var(--rose),#8d3f57);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 18px 26px;border-radius:0 0 26px 26px;margin:0 -14px 8px}
+.book-top{text-align:center;background:linear-gradient(140deg,var(--rose),var(--rose2));color:#fff;padding:calc(22px + env(safe-area-inset-top)) 18px 26px;border-radius:0 0 26px 26px;margin:0 -14px 8px}
 .book-top h1{font-size:21px;font-weight:900}
 .book-top p{font-size:13px;opacity:.9;margin-top:4px}
 .svc-pick{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;margin:8px 0;background:#fff;cursor:pointer}
@@ -142,15 +147,15 @@ textarea{min-height:74px;resize:vertical}
 
 /* MZ Beauty Salon public page */
 .site-shell{--site-gold:#d6ad62;max-width:920px;margin:0 auto;padding:12px 14px 38px;color:#f7efdf}
-.site-hero{position:relative;overflow:hidden;text-align:center;padding:34px 22px 30px;border:1px solid rgba(214,173,98,.55);border-radius:24px;background:radial-gradient(ellipse at top,#32271a 0%,#100e0b 47%,#080807 100%);box-shadow:0 16px 42px rgba(25,16,7,.22)}
+.site-hero{position:relative;overflow:hidden;text-align:center;padding:34px 22px 30px;border:1px solid var(--site-gold);border-radius:24px;background:radial-gradient(ellipse at top,#32271a 0%,#100e0b 47%,#080807 100%);box-shadow:0 16px 42px rgba(25,16,7,.22)}
 .site-hero:before{content:'';position:absolute;inset:8px;border:1px solid rgba(214,173,98,.18);border-radius:18px;pointer-events:none}
-.site-logo{width:142px;height:142px;object-fit:cover;border-radius:50%;border:1px solid rgba(214,173,98,.68);box-shadow:0 6px 28px rgba(214,173,98,.16)}
-.site-brand{margin-top:14px;font:700 15px Georgia,serif;letter-spacing:3px;color:#e6c780}
+.site-logo{width:142px;height:142px;object-fit:cover;border-radius:50%;border:1px solid var(--site-gold);box-shadow:0 6px 28px rgba(214,173,98,.16)}
+.site-brand{margin-top:14px;font:700 15px Georgia,serif;letter-spacing:3px;color:var(--site-gold)}
 .site-hero h1{margin-top:7px;color:#fff7e8;font-size:28px;font-weight:900}
 .site-hero p{margin:8px 0 18px;color:#e6d6b5;font-size:15px}
 .site-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
-.site-btn{border:1px solid #d6ad62;border-radius:14px;padding:12px 20px;font-weight:900;background:linear-gradient(135deg,#f3d38c,#c18a36);color:#17120a;box-shadow:0 5px 16px rgba(214,173,98,.18)}
-.site-btn.ghost{background:transparent;color:#f2d58e}
+.site-btn{border:1px solid var(--site-gold);border-radius:14px;padding:12px 20px;font-weight:900;background:var(--site-gold);color:#17120a;box-shadow:0 5px 16px rgba(214,173,98,.18)}
+.site-btn.ghost{background:transparent;color:var(--site-gold)}
 .site-section{margin:22px 0 8px;color:#211912;font-size:20px;font-weight:900}
 .site-services{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
 .site-service{background:#fffdf9;border:1px solid #e8dcc4;border-radius:16px;padding:14px;color:#282019}
@@ -322,9 +327,15 @@ function invoiceNumber(){
   DB.counters.invoice = (+DB.counters.invoice||0) + 1;
   return 'INV-' + String(DB.counters.invoice).padStart(4,'0');
 }
+function normalizePhoneClient(p){
+  var d=digits(p); if(d.indexOf('00')===0)d=d.slice(2);
+  if(d.indexOf('20')===0)return d;
+  if(d.charAt(0)==='0')return '20'+d.slice(1);
+  return d;
+}
 function findCustomerByPhone(p){
-  var d=digits(p); if(d.length<6) return null;
-  return DB.customers.filter(function(c){ return digits(c.phone)===d; })[0] || null;
+  var d=normalizePhoneClient(p); if(d.length<8) return null;
+  return DB.customers.filter(function(c){ return normalizePhoneClient(c.phone)===d; })[0] || null;
 }
 function ensureCustomer(name, phone){
   var c = findCustomerByPhone(phone);
@@ -494,6 +505,7 @@ function render(){
   var navEl=document.getElementById('nav');
 
   var pub = (typeof isPublicRoute==='function') ? isPublicRoute() : false;
+  document.body.classList.toggle('client-page', pub);
   if(!pub && typeof lockExists==='function'){
     if(!lockExists()){
       top.style.display='none'; navEl.style.display='none';
@@ -515,15 +527,16 @@ function render(){
   if(h==='/book' || h.indexOf('book=')===0){
     top.style.display='none'; navEl.style.display='none';
     if(typeof loadPublic==='function') loadPublic();
-    app.innerHTML = viewBookPage();
     if(typeof applyTheme==='function') applyTheme();
+    app.innerHTML = viewBookPage();
+    if(typeof loadMe==='function') loadMe();
     if(typeof applyI18n==='function'){ applyI18n(); setTimeout(function(){ try{ applyI18n(); }catch(e){} }, 120); }
     restoreFocus(); return;
   }
   if(h==='/me' || h==='me' || h.indexOf('me=')===0){
     top.style.display='none'; navEl.style.display='none';
-    app.innerHTML = viewMePage();
     if(typeof applyTheme==='function') applyTheme();
+    app.innerHTML = viewMePage();
     if(typeof applyI18n==='function'){ applyI18n(); setTimeout(function(){ try{ applyI18n(); }catch(e){} }, 150); }
     if(typeof loadMe==='function') loadMe();
     return;
@@ -706,7 +719,7 @@ function bookingLinkBox(){
       '<button class="btn btn-wa btn-sm" style="flex:1;min-width:132px" data-act="share-link">إرسال واتساب</button>'+
     '</div>'+
     '<button class="btn btn-block btn-sm" style="margin-top:8px;border-color:#c79b4d;color:#7b5c24" data-act="copy-site-link">نسخ لينك الموقع التعريفي</button>'+
-    '<div class="xs muted" style="margin-top:8px">لو غيّرتي الخدمات أو الأسعار، اعمل نسخة جديدة من اللينك.</div>';
+    '<div class="xs muted" style="margin-top:8px">لو غيّرتي الخدمات أو الأسعار أو اللون، اعملي نسخة جديدة من اللينك.</div>';
 }
 function bookingURL(){
   var s=DB.settings;
@@ -722,7 +735,7 @@ function bookingURL(){
 }
 function sitePayload(){
   var s=DB.settings||{};
-  return {v:1,n:s.salonName||'MZ Beauty Salon',p:digits(s.phone||''),a:s.address||'',o:s.openTime||'10:00',c:s.closeTime||'22:00',br:'#c79b4d',lg:s.logo||'',booking:bookingURL(),me:meLoginURL(),sv:DB.services.filter(function(x){return x.active!==false;}).map(function(x){return {n:x.name,p:+x.price||0,d:+x.minutes||30};})};
+  return {v:1,n:s.salonName||'MZ Beauty Salon',p:digits(s.phone||''),a:s.address||'',o:s.openTime||'10:00',c:s.closeTime||'22:00',br:(typeof brandColor==='function'?brandColor():'#c79b4d'),lg:s.logo||'',booking:bookingURL(),me:meLoginURL(),sv:DB.services.filter(function(x){return x.active!==false;}).map(function(x){return {n:x.name,p:+x.price||0,d:+x.minutes||30};})};
 }
 function siteURL(){return appBase()+'#site='+b64e(sitePayload());}
 function sitePagePayload(){var h=String(location.hash||'').replace(/^#site=/,'');return h?b64d(h):null;}
@@ -732,7 +745,7 @@ function viewSitePage(){
   var logo=p.lg||DEFAULT_LOGO_DATA;
   var waPhone=digits(p.p||''); if(waPhone.charAt(0)==='0') waPhone='20'+waPhone.slice(1);
   var services=(p.sv||[]);
-  var h='<div class="site-shell"><section class="site-hero">'+
+  var h='<div class="site-shell" style="--site-gold:'+esc(p.br||'#d6ad62')+'"><section class="site-hero">'+
     '<img class="site-logo" src="'+esc(logo)+'" alt="MZ Beauty Salon">'+
     '<div class="site-brand">MZ · BEAUTY SALON</div><h1>'+esc(p.n||'MZ Beauty Salon')+'</h1>'+
     '<p>جمالك.. اهتمامنا ✨</p><div class="site-actions"><a class="site-btn" href="'+esc(p.booking)+'">احجزي دلوقتي</a><a class="site-btn ghost" href="'+esc(p.me||'#me')+'">ملفي الشخصي</a></div></section>'+
@@ -1250,8 +1263,11 @@ ACTIONS['new-customer']=function(pre){
 };
 ACTIONS['save-customer']=function(){
   var name=(document.getElementById('c-name').value||'').trim();
+  var phone=(document.getElementById('c-phone').value||'').trim();
   if(!name){ toast('اكتبي الاسم'); return; }
-  var c={ id:uid(), name:name, phone:(document.getElementById('c-phone').value||'').trim(),
+  var existing=findCustomerByPhone(phone);
+  if(existing){ closeSheet(); location.hash='#/customer/'+existing.id; render(); toast('الرقم ده مسجل قبل كده؛ فتحنا ملف العميلة ✅'); return; }
+  var c={ id:uid(), name:name, phone:phone,
     birthday:(document.getElementById('c-bday')?document.getElementById('c-bday').value:''),
     email:(document.getElementById('c-email')?document.getElementById('c-email').value:'').trim(),
     notes:(document.getElementById('c-notes').value||'').trim(), points:0, visits:0, claimed:{},
@@ -2787,6 +2803,8 @@ function profileBody(p){
       stat('نقاطك', p.points||0,'')+
     '</div></div>';
 
+  h+='<button class="btn btn-primary btn-block" data-act="me-book-new">احجزي موعد جديد</button>';
+
   var en=lang()==='en';
   h+='<div class="sec-title">'+(en?'Account settings':'إعدادات حسابك')+'</div>'+ 
     '<div class="card"><p class="xs muted">'+(en?'Change your password or add an email. Enter your current password to save.':'تقدري تغيّري الباسورد أو تضيفي إيميل. اكتبي الباسورد الحالي عشان نحفظ التعديل.')+'</p>'+ 
@@ -2811,6 +2829,10 @@ function profileBody(p){
           (r.left>0?'<div class="xs muted" style="margin-top:4px">فاضل '+esc(r.left)+' '+(r.kind==='visits'?'زيارة':'نقطة')+'</div>':'')+
         '</div>';
       }).join('')+'</div>';
+  }
+
+  if((p.upcoming||[]).length){
+    h+='<div class="sec-title">حجوزاتك الجاية</div><div class="card">'+p.upcoming.map(function(b){return '<div class="item"><div class="timebox"><div class="t">'+esc(fmtTime(b.time||''))+'</div><div class="d">'+esc(fmtDateShort(b.date||''))+'</div></div><div style="flex:1;min-width:0"><div class="n">'+esc((b.services||[]).join(' + ')||'موعد صالون')+'</div><div class="m">'+esc(fmtDate(b.date||''))+'</div></div><span class="badge rose">'+(b.status==='confirmed'?'مؤكد':'بانتظار التأكيد')+'</span></div>';}).join('')+'</div>';
   }
 
   if((p.offers||[]).length){
@@ -2840,7 +2862,7 @@ function viewMePage(){
   var url0 = pubBackendURL();
   if(url0 && !ui.brand) loadBranding();
   var bs = ui.brand || {};
-  if(bs.br && /^#[0-9a-fA-F]{6}$/.test(bs.br)){ try{ document.documentElement.style.setProperty('--rose', bs.br); }catch(e){} }
+  if(bs.br) applyBrandColor(bs.br);
   var salonName = (ui.me && ui.me.salon && ui.me.salon.n) || bs.n || s.salonName || 'الصالون';
   var lgSrc = (ui.me && ui.me.salon && ui.me.salon.lg) ? ui.me.salon.lg : (bs.lg || '');
   var head = '<div class="book-top">'+(lgSrc?'<div style="margin:0 auto 10px"><img src="'+lgSrc+'" alt="" style="width:76px;height:76px;border-radius:20px;object-fit:cover"></div>':(typeof logoHTML==='function'?'<div style="margin:0 auto 10px">'+logoHTML(76)+'</div>':''))+'<h1>'+esc(salonName)+'</h1><p>ملفك الشخصي</p></div>';
@@ -2851,7 +2873,7 @@ function viewMePage(){
   }
   var m = ui.me || {};
   if(m.salon && m.salon.br && /^#[0-9a-fA-F]{6}$/.test(m.salon.br)){
-    try{ document.documentElement.style.setProperty('--rose', m.salon.br); }catch(e){}
+    applyBrandColor(m.salon.br);
   }
   if(m.loading) return head+'<div class="card"><div class="empty">بجيب بياناتك…</div></div>';
   if(m.ok && m.p){
@@ -2882,7 +2904,7 @@ ACTIONS['me-login']=function(){
   ui.me={loading:true}; render();
   pubPost(url, { action:'login', phone:phone, pass:pass }).then(function(res){
     if(res && res.ok){
-      meSave({ sid:res.sid, phone:digits(phone) });
+      meSave({ sid:res.sid, phone:digits(phone), name:(res.p&&res.p.name)||'', email:(res.p&&res.p.email)||'', birthday:(res.p&&res.p.birthday)||'' });
       ui.me={ sid:res.sid, ok:true, salon:res.salon, p:res.p };
       render(); window.scrollTo(0,0);
     } else {
@@ -2893,6 +2915,18 @@ ACTIONS['me-login']=function(){
     ui.me={ error:'مش قادر أوصل للسحابة دلوقتي. جربي تاني' };
     render();
   });
+};
+ACTIONS['me-book-new']=function(){
+  var hash='';try{hash=sessionStorage.getItem('salon.lastBookingHash')||'';}catch(e){}
+  if(hash.indexOf('#book=')===0){ui.bookStep=0;ui.bookSel={};ui.bookTime='';location.hash=hash;return;}
+  var url=pubBackendURL();if(!url){toast('افتحي لينك الصالون اللي وصلك الأول');return;}
+  toast('بجهزلك الخدمات…');
+  fetch(url+'?action=public&days=30&_='+Date.now(),{method:'GET',redirect:'follow',cache:'no-store'}).then(function(r){return r.json();}).then(function(r){
+    if(!r||!r.ok){toast('مش قادر أجيب خدمات الصالون');return;}
+    var z=r.s||{},p={v:1,n:z.n||'MZ Beauty Salon',p:digits(z.p||''),a:z.a||'',o:z.o||'10:00',c:z.c||'22:00',m:+z.m||30,x:z.x||[],t:z.t||'',b:url,br:z.br||'',lg:z.lg||'',ln:lang(),wl:lang()==='en'?(z.we||z.wa||''):(z.wa||''),bn:lang()==='en'?(z.be||z.ba||''):(z.ba||''),sv:r.services||[]};
+    hash='#book='+b64e(p);try{sessionStorage.setItem('salon.lastBookingHash',hash);}catch(e){}
+    ui.bookStep=0;ui.bookSel={};ui.bookTime='';location.hash=hash;
+  }).catch(function(){toast('مش قادر أوصل للسحابة دلوقتي');});
 };
 ACTIONS['me-out']=function(){ meSave(null); ui.me=null; render(); toast('خرجت من ملفك'); };
 ACTIONS['me-return-booking']=function(){ var h=''; try{ h=sessionStorage.getItem('salon.lastBookingHash')||''; }catch(e){} if(h.indexOf('#book=')===0){ location.hash=h; } else { toast('ارجعي لرابط الحجز اللي وصلك من الصالون'); } };
@@ -2908,8 +2942,9 @@ ACTIONS['me-account-save']=function(){
   var url=pubBackendURL();if(!url){toast('افتحي لينك الصالون الأول');return;}
   pubPost(url,{action:'accountUpdate',sid:m.sid,currentPass:current,newPass:next,email:email}).then(function(r){
     if(!r||!r.ok){toast((r&&r.error)||'مش قادر أحفظ التعديل');return;}
+    if(next){meSave(null);ui.me=null;render();toast('الباسورد اتغير. ادخلي تاني بالباسورد الجديد ✅');return;}
     if(ui.me&&ui.me.p){ui.me.p.email=r.email||'';ui.me.p.phone=r.phone||ui.me.p.phone;}
-    render();toast(next?'الباسورد والإيميل اتحدثوا ✅':'الإيميل اتحدث ✅');
+    render();toast('الإيميل اتحدث ✅');
   }).catch(function(){toast('مش قادر أوصل للسحابة دلوقتي');});
 };
 ACTIONS['me-phone-request']=function(){
@@ -3377,13 +3412,22 @@ function shade(hex, f){
   var r=Math.round(((n>>16)&255)*f), g=Math.round(((n>>8)&255)*f), b=Math.round((n&255)*f);
   return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
 }
+function applyBrandColor(c){
+  c=String(c||'').trim(); if(!/^#[0-9a-fA-F]{6}$/.test(c)) return;
+  try{
+    var root=document.documentElement,n=parseInt(c.slice(1),16);
+    var r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+    function mixWhite(v){return Math.round(v*.075+255*.925);}
+    var soft='#'+((1<<24)+(mixWhite(r)<<16)+(mixWhite(g)<<8)+mixWhite(b)).toString(16).slice(1);
+    root.style.setProperty('--rose',c);root.style.setProperty('--rose2',shade(c,0.82));root.style.setProperty('--brand',c);root.style.setProperty('--rosesoft',soft);
+    var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',c);
+  }catch(e){}
+}
 function applyTheme(){
   var c=brandColor();
+  applyBrandColor(c);
   try{
     var root=document.documentElement;
-    root.style.setProperty('--rose', c);
-    root.style.setProperty('--rose2', shade(c,0.82));
-    root.style.setProperty('--brand', c);
     root.dir = (lang()==='en') ? 'ltr' : 'rtl';
     root.lang = (lang()==='en') ? 'en' : 'ar';
   }catch(e){}
@@ -3611,13 +3655,7 @@ function viewBookPage(){
     p.bn = lang()==='en' ? (ui.pub.s.be || ui.pub.s.ba || p.bn) : (ui.pub.s.ba || p.bn);
   }
   if(p.ln==='en'||p.ln==='ar') ui.pubLang=p.ln;
-  if(p.br && /^#[0-9a-fA-F]{6}$/.test(p.br)){
-    try{ document.documentElement.style.setProperty('--rose', p.br);
-      var n=parseInt(p.br.slice(1),16);
-      var r=Math.round(((n>>16)&255)*0.82), g=Math.round(((n>>8)&255)*0.82), b2=Math.round((n&255)*0.82);
-      document.documentElement.style.setProperty('--rose2','#'+((1<<24)+(r<<16)+(g<<8)+b2).toString(16).slice(1));
-    }catch(e){}
-  }
+  if(p.br) applyBrandColor(p.br);
   var step=ui.bookStep||0;
   var sel=ui.bookSel||{};
   var selIds=Object.keys(sel).filter(function(k){ return sel[k]; });
@@ -3710,12 +3748,15 @@ function viewBookPage(){
   }
 
   if(step===2){
+    var loggedProfile=(ui.me&&ui.me.ok&&ui.me.p)?ui.me.p:null;
+    var loggedAttr=loggedProfile?' readonly style="background:#f8f5f3;flex:1"':'';
     h+='<div class="sec-title">بياناتك</div>'+
-      '<div class="card"><label class="field"><span>الاسم</span><input class="input" id="bk2-name" placeholder="اسمك"></label>'+
-      '<label class="field"><span>الموبايل (واتساب)</span><input class="input" id="bk2-phone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx"></label>'+
+      (loggedProfile?'<div class="card tight" style="background:#f1f8f4;color:#2f7d5d">هتحجزي من حسابك، والحجز هيتسجل في ملفك ✅</div>':'')+
+      '<div class="card"><label class="field"><span>الاسم</span><input class="input" id="bk2-name" placeholder="اسمك" value="'+esc(loggedProfile?loggedProfile.name:'')+'"'+(loggedProfile?' readonly':'')+'></label>'+
+      '<label class="field"><span>الموبايل (واتساب)</span><input class="input" id="bk2-phone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(loggedProfile?loggedProfile.phone:'')+'"'+(loggedProfile?' readonly':'')+'></label>'+
       '<label class="field"><span>ملاحظات (اختياري)</span><input class="input" id="bk2-note" placeholder="أي حاجة تحبي تقوليها"></label>'+
-      '<div class="two"><label class="field"><span>تاريخ الميلاد (اختياري)</span><input class="input" type="date" id="bk2-bday"></label>'+
-      '<label class="field"><span>الإيميل (اختياري)</span><input class="input" type="email" dir="ltr" id="bk2-email" placeholder="name@mail.com"></label></div>'+
+      '<div class="two"><label class="field"><span>تاريخ الميلاد (اختياري)</span><input class="input" type="date" id="bk2-bday" value="'+esc(loggedProfile?loggedProfile.birthday||'':'')+'"'+(loggedProfile?' readonly':'')+'></label>'+
+      '<label class="field"><span>الإيميل (اختياري)</span><input class="input" type="email" dir="ltr" id="bk2-email" placeholder="name@mail.com" value="'+esc(loggedProfile?loggedProfile.email||'':'')+'"'+(loggedProfile?' readonly':'')+'></label></div>'+
       '<p class="xs muted">تاريخ الميلاد بنبعتلك بيه هدية عيد ميلادك.</p>'+
       (p.b?'<p class="xs muted" style="margin-top:8px">بعد تأكيد رقمك، الصالون هيبعتلك باسورد مؤقت على الخاص.</p>':'')+'</div>'+
       '<div class="card tight" style="background:#faf7f6"><div class="kv"><span class="k">اليوم</span><span>'+esc(fmtDate(ui.bookDay))+'</span></div>'+
@@ -3751,21 +3792,25 @@ ACTIONS['book-send']=function(){
   var note=(document.getElementById('bk2-note').value||'').trim();
   var bday=(document.getElementById('bk2-bday')||{}).value||'';
   var email=(document.getElementById('bk2-email')||{}).value||'';
-  if(name.length<2){ toast('اكتبي اسمك'); return; }
-  if(digits(phone).length<8){ toast('اكتبي رقم موبايل صحيح'); return; }
+  var accountSid=(meStore()||{}).sid||'';
+  if(!accountSid && name.length<2){ toast('اكتبي اسمك'); return; }
+  if(!accountSid && digits(phone).length<8){ toast('اكتبي رقم موبايل صحيح'); return; }
   var ids=Object.keys(ui.bookSel||{}).filter(function(k){ return ui.bookSel[k]; });
   var names=ids.map(function(id){ var s=findSvcInPayload(p,id); return s?s.n:''; }).filter(Boolean);
 
   if(p.b){
     ui.bookSending=true; render();
     fetch(p.b, {method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body: JSON.stringify({ action:'book', name:name, phone:phone, email:email, birthday:bday,
+      body: JSON.stringify({ action:'book', sid:(meStore()||{}).sid||'', name:name, phone:phone, email:email, birthday:bday,
         date:ui.bookDay, time:ui.bookTime, services:names, note:note })})
     .then(function(r){ return r.json(); })
     .then(function(res){
       ui.bookSending=false;
       if(res && res.ok){ ui.bookStep=3; ui.bookCloud=true; ui.bookSentId=res.id; render(); window.scrollTo(0,0); }
-      else if(res && res.conflict){
+      else if(res && res.accountRequired){
+        try{sessionStorage.setItem('salon.lastBookingHash',location.hash||'');}catch(e){}
+        ui.me=null;location.hash='#me';toast('الرقم عنده حساب؛ ادخلي بالباسورد عشان نربط الحجز بملفك');
+      } else if(res && res.conflict){
         var m=(res.busy||[]).map(function(x){ return x.d+' '+x.t; });
         m.forEach(function(k){ var a=k.split(' '); ui.pub=ui.pub||{busy:{}}; ui.pub.busy[k]=1; });
         ui.bookTime=''; ui.bookStep=1; render();
@@ -3800,6 +3845,7 @@ function loadPublic(){
   if(!p || !p.b) return;
   if(ui.pubKey===p.b && ui.pub) return;
   ui.pubKey=p.b;
+  pubSet(p.b);
   ui.pub={loading:true, busy:{}};
   fetch(p.b+'?action=public&days=30&_='+Date.now(), {method:'GET', redirect:'follow', cache:'no-store'})
     .then(function(r){ return r.text(); })
@@ -4182,55 +4228,25 @@ function notifyTest_() {
   return { ok: true, email: r.email, telegram: r.telegram, errors: r.errors, hasEmail: !!String(s.email || '').trim(), hasTelegram: !!(String(s.telegramToken || '').trim() && String(s.telegramChat || '').trim()) };
 }
 
-function book_(body) {
-  var name = String(body.name || '').trim();
-  var phone = String(body.phone || '').trim();
-  var date = String(body.date || '').trim();
-  var time = String(body.time || '').trim();
-  if (!name || !phone || !date || !time) return { ok: false, error: 'بيانات ناقصة' };
-
-  var bookings = readType_('bookings');
-  var clash = bookings.filter(function (b) {
-    return b.date === date && b.time === time && b.status !== 'cancelled';
-  });
-  if (clash.length) {
-    return { ok: false, conflict: true, busy: clash.map(function (b) { return { d: b.date, t: b.time }; }) };
-  }
-
-  var id = 'bk-' + Date.now().toString(36) + Math.floor(Math.random() * 10000).toString(36);
-  var booking = {
-    id: id, date: date, time: time, name: name, phone: phone,
-    email: String(body.email || ''), serviceNames: (body.services || []).slice(),
-    serviceIds: [], note: String(body.note || ''),
-    status: 'pending', source: 'link', createdAt: Date.now()
-  };
-  bookings.push(booking);
-  writeType_('bookings', bookings);
-
-  var customers = readType_('customers');
-  var ph = phone.replace(/[^\d]/g, '');
-  var hit = null;
-  for (var i = 0; i < customers.length; i++) {
-    if (String(customers[i].phone || '').replace(/[^\d]/g, '') === ph) { hit = customers[i]; break; }
-  }
-  if (hit) {
-    if (body.birthday && !hit.birthday) hit.birthday = String(body.birthday);
-    if (body.email && !hit.email) hit.email = String(body.email);
-    if (!hit.name) hit.name = name;
-  } else {
-    var fresh = {
-      id: 'cu-' + id, name: name, phone: phone, email: String(body.email || ''),
-      birthday: String(body.birthday || ''), notes: '', points: 0, visits: 0, claimed: {},
-      createdAt: Date.now()
-    };
-    customers.push(fresh);
-  }
-  writeType_('customers', customers);
-  var notify = { email: false, telegram: false, errors: [] };
-  try { notify = notify_(booking, readKV_('settings')); } catch (e) { notify.errors.push(String(e)); }
-  return { ok: true, id: id, hasPass: !!(hit && hit.passHash), notify: notify, rev: bumpRev_() };
+function book_(body){
+  var account=null,sid=String(body.sid||'');
+  if(sid){var sessions=readType_('sessions'),session=null;for(var si=0;si<sessions.length;si++)if(sessions[si].id===sid&&Number(sessions[si].exp||0)>Date.now()){session=sessions[si];break;}if(!session)return {ok:false,error:'الجلسة انتهت. ادخلي على حسابك تاني قبل الحجز'};account=findCustById_(session.customerId);if(!account)return {ok:false,error:'الحساب مش موجود. كلمي الصالون'};}
+  var name=String(account?account.name:(body.name||'')).trim(),phone=String(account?account.phone:(body.phone||'')).trim(),date=String(body.date||'').trim(),time=String(body.time||'').trim();
+  if(!name||!phone||!date||!time)return {ok:false,error:'بيانات ناقصة'};
+  var customers=readType_('customers'),hit=account,ph=normalizePhone_(phone);
+  if(!hit)for(var ci=0;ci<customers.length;ci++)if(normalizePhone_(customers[ci].phone)===ph){hit=customers[ci];break;}
+  if(hit&&hit.passHash&&!account)return {ok:false,accountRequired:true,error:'الرقم مسجل بالفعل. ادخلي على حسابك عشان تحجزي.'};
+  var bookings=readType_('bookings'),clash=bookings.filter(function(b){return b.date===date&&b.time===time&&b.status!=='cancelled';});
+  if(clash.length)return {ok:false,conflict:true,busy:clash.map(function(b){return {d:b.date,t:b.time};})};
+  var id='bk-'+Date.now().toString(36)+Math.floor(Math.random()*10000).toString(36);
+  var booking={id:id,date:date,time:time,name:name,phone:phone,email:String(account?account.email:(body.email||'')),customerId:hit?hit.id:'',serviceNames:(body.services||[]).slice(),serviceIds:[],note:String(body.note||''),status:'pending',source:account?'account':'link',createdAt:Date.now()};
+  bookings.push(booking);writeType_('bookings',bookings);
+  if(hit){if(body.birthday&&!hit.birthday)hit.birthday=String(body.birthday);if(body.email&&!hit.email)hit.email=String(body.email);if(!hit.name)hit.name=name;}
+  else{hit={id:'cu-'+id,name:name,phone:phone,email:String(body.email||''),birthday:String(body.birthday||''),notes:'',points:0,visits:0,claimed:{},createdAt:Date.now()};customers.push(hit);}
+  writeType_('customers',customers);
+  var notify={email:false,telegram:false,errors:[]};try{notify=notify_(booking,readKV_('settings'));}catch(e){notify.errors.push(String(e));}
+  return {ok:true,id:id,hasPass:!!hit.passHash,notify:notify,rev:bumpRev_()};
 }
-
 function rate_(body) {
   var id = String(body.id || '');
   var bookings = readType_('bookings');
@@ -4250,22 +4266,15 @@ function branding_() {
   return { ok: true, salon: { n: st.salonName || '', p: st.phone || '', br: st.brand || '', lg: st.logo || '', ln: st.lang || 'ar', wl: cu.welcome || '', bn: cu.bookNote || '' } };
 }
 
-function findCustByPhone_(phone) {
-  var ph = String(phone || '').replace(/[^\d]/g, '');
-  if (!ph) return null;
-  var customers = readType_('customers');
-  for (var i = 0; i < customers.length; i++) {
-    if (String(customers[i].phone || '').replace(/[^\d]/g, '') === ph) return customers[i];
-  }
-  return null;
-}
+function normalizePhone_(p){var x=String(p||'').replace(/[^0-9]/g,'');if(x.indexOf('00')===0)x=x.slice(2);if(x.indexOf('20')===0)return x;if(x.charAt(0)==='0')return '20'+x.slice(1);return x;}
+function findCustByPhone_(phone){var ph=normalizePhone_(phone);if(!ph)return null;var customers=readType_('customers');for(var i=0;i<customers.length;i++)if(normalizePhone_(customers[i].phone)===ph)return customers[i];return null;}
 function findCustById_(id) {
   var customers = readType_('customers');
   for (var i = 0; i < customers.length; i++) { if (customers[i].id === id) return customers[i]; }
   return null;
 }
 function login_(body) {
-  var phone = String(body.phone || '').replace(/[^\d]/g, '');
+  var phone = normalizePhone_(body.phone || '');
   var pass = String(body.pass || '');
   if (!phone || !pass) return { ok: false, error: 'اكتبي رقم الموبايل والباسورد' };
   var cache = CacheService.getScriptCache();
@@ -4299,21 +4308,18 @@ function me_(body) {
   if (!c) return { ok: false, error: 'الحساب مش موجود' };
   return profileOf_(c);
 }
-function accountUpdate_(body) {
-  var sid=String(body.sid||''), current=String(body.currentPass||''), next=String(body.newPass||''), email=String(body.email||'').trim();
-  var sessions=readType_('sessions'), session=null;
-  for(var i=0;i<sessions.length;i++) if(sessions[i].id===sid && Number(sessions[i].exp||0)>Date.now()){session=sessions[i];break;}
-  if(!session) return {ok:false,error:'الجلسة انتهت، ادخلي تاني'};
-  var customers=readType_('customers'), c=null;
-  for(var j=0;j<customers.length;j++) if(customers[j].id===session.customerId){c=customers[j];break;}
-  if(!c) return {ok:false,error:'الحساب مش موجود'};
-  if(!passOK_(c,current)) return {ok:false,error:'الباسورد الحالي مش صحيح'};
-  if(next && next.length<6) return {ok:false,error:'الباسورد الجديد لازم يكون ٦ حروف أو أرقام على الأقل'};
-  if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return {ok:false,error:'الإيميل مش صحيح'};
-  c.email=email;
-  if(next) setPass_(c,next);
-  c.updatedAt=Date.now();
-  writeType_('customers',customers);
+function accountUpdate_(body){
+  var sid=String(body.sid||''),current=String(body.currentPass||''),next=String(body.newPass||''),email=String(body.email||'').trim();
+  var sessions=readType_('sessions'),session=null;
+  for(var i=0;i<sessions.length;i++)if(sessions[i].id===sid&&Number(sessions[i].exp||0)>Date.now()){session=sessions[i];break;}
+  if(!session)return {ok:false,error:'الجلسة انتهت، ادخلي تاني'};
+  var customers=readType_('customers'),c=null;for(var j=0;j<customers.length;j++)if(customers[j].id===session.customerId){c=customers[j];break;}
+  if(!c)return {ok:false,error:'الحساب مش موجود'};
+  if(!passOK_(c,current))return {ok:false,error:'الباسورد الحالي مش صحيح'};
+  if(next&&next.length<6)return {ok:false,error:'الباسورد الجديد لازم يكون ٦ حروف أو أرقام على الأقل'};
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return {ok:false,error:'الإيميل مش صحيح'};
+  c.email=email;if(next)setPass_(c,next);c.updatedAt=Date.now();writeType_('customers',customers);
+  if(next)writeType_('sessions',sessions.filter(function(x){return x.customerId!==c.id&&Number(x.exp||0)>Date.now();}));
   return {ok:true,phone:c.phone||'',email:c.email||'',rev:bumpRev_()};
 }
 function setpass_(body) {
@@ -4338,8 +4344,8 @@ function setpass_(body) {
 function profileOf_(c) {
   if (!c) return { ok: false, error: 'الحساب مش موجود' };
 
-  var phone = String(c.phone || '').replace(/[^\d]/g, '');
-  function samePhone(p) { return phone && String(p || '').replace(/[^\d]/g, '') === phone; }
+  var phone = normalizePhone_(c.phone || '');
+  function samePhone(p) { return phone && normalizePhone_(p) === phone; }
 
   var invoices = readType_('invoices').filter(function (x) { return x.customerId === c.id || samePhone(x.phone); });
   var bookings = readType_('bookings').filter(function (b) { return b.status === 'done' && (b.customerId === c.id || samePhone(b.phone)); });
@@ -4385,6 +4391,8 @@ function profileOf_(c) {
 
   var st = readKV_('settings') || {};
   var lg = (st.customs && st.customs[st.lang || 'ar']) || {};
+  var todayStr=Utilities.formatDate(new Date(),tz_(),'yyyy-MM-dd');
+  var upcoming=readType_('bookings').filter(function(b){return (b.customerId===c.id||samePhone(b.phone))&&String(b.date||'')>=todayStr&&b.status!=='cancelled'&&b.status!=='no-show'&&b.status!=='done';}).sort(function(a,b){return String(a.date+a.time).localeCompare(String(b.date+b.time));}).map(function(b){return {date:b.date,time:b.time,status:b.status,services:b.serviceNames||[]};});
   return {
     ok: true,
     salon: {
@@ -4395,7 +4403,7 @@ function profileOf_(c) {
       name: c.name,
       phone: c.phone || '', email: c.email || '',
       since: c.createdAt ? Utilities.formatDate(new Date(Number(c.createdAt)), tz_(), 'yyyy-MM-dd') : '',
-      visits: visits, points: points, rewards: rewards, offers: offers, history: history.slice(0, 20)
+      birthday: c.birthday || '', visits: visits, points: points, rewards: rewards, offers: offers, upcoming:upcoming, history: history.slice(0, 20)
     }
   };
 }
