@@ -1329,8 +1329,8 @@ ACTIONS['sell-package']=function(el){
     '<label class="field"><span>الخدمة</span><select class="input" id="p-svc" data-onchange="pkg-calc">'+opts+'</select></label>'+
     '<div class="two"><label class="field"><span>عدد الجلسات</span><input class="input" id="p-sessions" type="number" value="5" data-onchange="pkg-calc"></label>'+
     '<label class="field"><span>السعر</span><input class="input" id="p-price" type="number" value="0" data-onchange="pkg-calc"></label></div>'+
-    '<p class="xs muted" id="p-hint">5 جلسات بسعر 4 = سعر 4 جلسات من الخدمة.</p>'+
-    '<label class="row" style="gap:8px;margin-top:10px"><input type="checkbox" id="p-inv" checked style="width:18px;height:18px;accent-color:#a8546f"><span class="small">اعملي فاتورة بالباقة</span></label>',
+    '<p class="xs muted" id="p-hint">'+(isEn()?'5 sessions for the price of 4.':'٥ جلسات بسعر ٤ = سعر ٤ جلسات من الخدمة.')+'</p>'+
+    '<label class="row" style="gap:8px;margin-top:10px"><input type="checkbox" id="p-inv" checked style="width:18px;height:18px;accent-color:#a8546f"><span class="small">'+(isEn()?'Create an invoice for this package':'اعملي فاتورة بالباقة')+'</span></label>',
     '<button class="btn btn-primary" data-act="save-package" data-cid="'+cid+'">حفظ الباقة</button>');
   ACTIONS['pkg-calc']();
 };
@@ -1340,7 +1340,7 @@ ACTIONS['pkg-calc']=function(){
   var n=+document.getElementById('p-sessions').value||5;
   var price=document.getElementById('p-price');
   price.value=Math.round((+s.price||0)*(n-1));
-  document.getElementById('p-hint').textContent=n+' جلسات بسعر '+(n-1)+' = '+money(price.value);
+  document.getElementById('p-hint').textContent=isEn()?n+' sessions for the price of '+(n-1)+'.':n+' جلسات بسعر '+(n-1)+' = سعر '+(n-1)+' جلسات من الخدمة.';
 };
 ACTIONS['save-package']=function(el){
   var cid=el.getAttribute('data-cid');
@@ -2808,9 +2808,9 @@ function profileBody(p){
       stat('نقاطك', p.points||0,'')+
     '</div></div>';
 
-  h+='<button class="btn btn-primary btn-block" data-act="me-book-new">احجزي موعد جديد</button>';
-
+  h+='<button class="btn btn-primary btn-block" data-act="me-book-new">'+(lang()==='en'?'Book a new appointment':'احجزي موعد جديد')+'</button>';
   var en=lang()==='en';
+  if(p.mustChangePass) h+='<div class="card tight" style="margin-top:10px;background:#fff9e9;border-color:#ead8a7;color:#6e5520">'+(en?'You are using a temporary password. Change it in account settings to protect your profile.':'إنتي لسه بتستخدمي باسورد مؤقت. غيّريه من إعدادات الحساب لحماية ملفك.')+'</div>';
   h+='<div class="sec-title">'+(en?'Account settings':'إعدادات حسابك')+'</div>'+ 
     '<div class="card"><p class="xs muted">'+(en?'Change your password or add an email. Enter your current password to save.':'تقدري تغيّري الباسورد أو تضيفي إيميل. اكتبي الباسورد الحالي عشان نحفظ التعديل.')+'</p>'+ 
     '<div class="kv"><span class="k">'+(en?'Current phone':'رقم الموبايل الحالي')+'</span><span dir="ltr">'+esc(p.phone||'')+'</span></div>'+ 
@@ -2978,7 +2978,7 @@ ACTIONS['cust-pass-new']=function(el){
   if(!cloudOn()){ toast('الباسورد بيتظبط بعد ربط السحابة'); return; }
   apiCall({ action:'setpass', customerId:c.id }).then(function(res){
     if(!res || !res.ok){ toast((res && res.error) || 'مش قادر أعمله باسورد'); return; }
-    c.hasPass=true; delete c.passHash; delete c.passSalt; save();
+    c.hasPass=true; c.mustChangePass=true; delete c.passHash; delete c.passSalt; save();
     var pass=res.pass||'';
     LAST_PASS=pass;
     sheet('باسورد جديد لـ '+c.name,
@@ -3179,6 +3179,7 @@ ACTIONS['lock-now']=function(){
 var DEFAULT_BRAND = '#a8546f';
 
 var I18N_EXTRA10 = {"لينك": "link", "🎂 أعياد الميلاد": "🎂 Birthdays", "تذكير": "Remind", "نسخ نص التذكير للكل": "Copy the reminder text for everyone"};
+var I18N_EXTRA11 = {"كل ميعاد يستقبل لحد ٣ عميلات، وهيظهرلك الأماكن المتبقية قبل الحجز.":"Each time slot allows up to 3 customers; remaining spaces appear before booking.","لو الموعد اللي انتي عايزاه مش متاح هنكلمك نأكده معاكي.":"If your preferred time is unavailable, we’ll contact you to confirm another option.","٥ جلسات بسعر ٤ = سعر ٤ جلسات من الخدمة.":"5 sessions for the price of 4.","٥ جلسات بسعر ٤.":"5 sessions for the price of 4.","اعملي فاتورة بالباقة":"Create an invoice for this package","الباسورد المؤقت لحسابك":"Temporary password for your account","بعد أول حجز، هيظهرلك باسورد مؤقت خاص بيكي. احفظيه، ادخلي بيه على ملفك، وبعدها غيّريه من إعدادات حسابك.":"After your first booking, a unique temporary password will appear on screen. Save it, sign in, and change it from your account settings.","احفظيه عشان تدخلي حسابك، وبعدها غيّريه من إعدادات الحساب لحماية بياناتك.":"Save it to sign in, then change it from your account settings to protect your details.","إنتي لسه بتستخدمي باسورد مؤقت. غيّريه من إعدادات الحساب لحماية ملفك.":"You are using a temporary password. Change it in account settings to protect your profile.","كل جلسة":"each session","الجلسات":"sessions","جلسات":"sessions","بسعر":"for the price of","الباقة":"package","اعملي":"Create","رقم الموبايل (واتساب)":"Mobile (WhatsApp)","باقة جديدة":"New package","عدد الجلسات":"Number of sessions","حفظ الباقة":"Save package","هنأكدلك الموعد على واتساب في أسرع وقت.":"We will confirm your appointment on WhatsApp shortly.","بعتي الرسالة على واتساب وهنأكدلك الموعد في أسرع وقت.":"Send the message on WhatsApp; we will confirm your appointment shortly.","بعد أول حجز ناجح هيظهرلك باسورد مؤقت خاص بيكي.":"After your first successful booking, a unique temporary password will appear for your account.","بعد تأكيد رقمك، الصالون هيبعتلك باسورد مؤقت للدخول على ملفك.":"After confirming your number, the salon will provide a temporary password for your profile.","لسه مفيش باسورد للعميلة دي.":"This customer does not have a password yet.","اعمل باسورد جديد":"Create a new password","باسورد جديد لـ":"New password for","ابعتيها للعميلة، وتدخل من لينك الصالون ← «ملفي» ← رقمها والباسورد ده. تقدر تغيّره تاني في أي وقت من هنا.":"Send it to the customer. She can sign in from the salon link under “My profile” using her phone and this password, then change it in account settings.","ادخلي على ملفي":"Sign in to my profile","حسابك":"your account","حماية بياناتك":"protect your details"};
 var I18N_EXTRA9 = {"رقم الموبايل اللي حجزتي بيه، والباسورد اللي اخترتيه أول مرة.": "Use the mobile number you booked with, and the password you chose the first time.", "نسيتي الباسورد؟ كلمي الصالون يعملك واحد جديد.": "Forgot your password? Ask the salon to set a new one."};
 var I18N_EXTRA8 = {"مفيش مكافآت متظبطة": "No reward rules set", "ظبّطي المكافآت": "Set up rewards", "مفيش باقات": "No packages", "مفيش عروض": "No offers", "مفيش زيارات لسه": "No visits yet", "افتحي لينك الصالون اللي وصلك، وبعدها ملفك هيفتح من هنا.": "Open the salon link you received, then your profile will open here."};
 var I18N_EXTRA7 = {"اسمك": "Your name", "أي حاجة تحبي تقوليها": "Anything you want to tell us", "إيه اللي عجبك أو ناقص؟": "What you liked, or what was missing", "الخدمة": "Service", "السعر": "Price", "السحابة": "Cloud", "المزيد": "More", "محجوز": "Taken", "الصقي رسالة الواتساب هنا...": "Paste the WhatsApp message here...", "كود التقييم: ...": "Review code: ...", "اسم العميلة": "Customer name", "اليوم": "Day", "الخدمات": "Services"};
@@ -3447,6 +3448,7 @@ Object.keys(I18N_EXTRA7).forEach(function(k){ I18N_EN[k]=I18N_EXTRA7[k]; });
 Object.keys(I18N_EXTRA8).forEach(function(k){ if(!I18N_EN[k]) I18N_EN[k]=I18N_EXTRA8[k]; });
 Object.keys(I18N_EXTRA9).forEach(function(k){ if(!I18N_EN[k]) I18N_EN[k]=I18N_EXTRA9[k]; });
 Object.keys(I18N_EXTRA10).forEach(function(k){ if(!I18N_EN[k]) I18N_EN[k]=I18N_EXTRA10[k]; });
+Object.keys(I18N_EXTRA11).forEach(function(k){ I18N_EN[k]=I18N_EXTRA11[k]; });
 ['س','ص','م','د','و','أو'].forEach(function(k){ delete I18N_EN[k]; });
 var I18N_PHRASES = null;
 function i18nPhrases(){
@@ -3675,12 +3677,11 @@ function viewBookPage(){
   }
 
   if(step===3){
+    var tempPassNotice=ui.bookTempPass?(lang()==='en'?'<div class="card tight" style="margin-top:12px;background:#fff9e9;text-align:center"><div class="b small">Temporary password for your account</div><div class="b" dir="ltr" style="font-size:24px;letter-spacing:4px;margin:8px 0">'+esc(ui.bookTempPass)+'</div><p class="xs muted">Save it to sign in, then change it from your account settings to protect your details.</p><a class="btn btn-sm btn-block" style="margin-top:8px" href="#me">Sign in to your profile</a></div>':'<div class="card tight" style="margin-top:12px;background:#fff9e9;text-align:center"><div class="b small">الباسورد المؤقت لحسابك</div><div class="b" dir="ltr" style="font-size:24px;letter-spacing:4px;margin:8px 0">'+esc(ui.bookTempPass)+'</div><p class="xs muted">احفظيه عشان تدخلي حسابك، وبعدها غيّريه من إعدادات الحساب لحماية بياناتك.</p><a class="btn btn-sm btn-block" style="margin-top:8px" href="#me">ادخلي على ملفك</a></div>'):'';
     h+='<div class="card center"><div style="font-size:40px">✅</div>'+
       '<div class="b" style="font-size:17px;margin-top:6px">'+(ui.bookCloud?'حجزك وصلنا':'تم تجهيز حجزك')+'</div>'+
       '<p class="small muted" style="margin-top:6px">'+(ui.bookCloud?'هنأكدلك الموعد على واتساب في أسرع وقت.':'بعتي الرسالة على واتساب وهنأكدلك الموعد في أسرع وقت.')+'</p>'+
-      (ui.bookCloud?'<div class="card tight" style="margin-top:12px;background:#faf7f6;text-align:right"><div class="b small">ملفك الشخصي 🎀</div>'+
-        '<div class="xs muted" style="margin-top:3px">بعد تأكيد رقمك، الصالون هيبعتلك باسورد مؤقت للدخول على ملفك.</div>'+ 
-        '<a class="btn btn-sm btn-block" style="margin-top:8px" href="#me">ادخلي على ملفي</a></div>':'')+
+      tempPassNotice+
       '<button class="btn btn-sm btn-block" style="margin-top:12px" data-act="book-restart">حجز تاني</button></div>';
     return h;
   }
@@ -3764,7 +3765,7 @@ function viewBookPage(){
       '<div class="two"><label class="field"><span>تاريخ الميلاد (اختياري)</span><input class="input" type="date" id="bk2-bday" value="'+esc(loggedProfile?loggedProfile.birthday||'':'')+'"'+(loggedProfile?' readonly':'')+'></label>'+
       '<label class="field"><span>الإيميل (اختياري)</span><input class="input" type="email" dir="ltr" id="bk2-email" placeholder="name@mail.com" value="'+esc(loggedProfile?loggedProfile.email||'':'')+'"'+(loggedProfile?' readonly':'')+'></label></div>'+
       '<p class="xs muted">تاريخ الميلاد بنبعتلك بيه هدية عيد ميلادك.</p>'+
-      (p.b?'<p class="xs muted" style="margin-top:8px">بعد تأكيد رقمك، الصالون هيبعتلك باسورد مؤقت على الخاص.</p>':'')+'</div>'+
+      (p.b?'<p class="xs muted" style="margin-top:8px">'+(lang()==='en'?'After your first booking, a unique temporary password will appear on screen. Save it, sign in, and change it from your account settings.':'بعد أول حجز، هيظهرلك باسورد مؤقت خاص بيكي. احفظيه، ادخلي بيه على ملفك، وبعدها غيّريه من إعدادات حسابك.')+'</p>':'')+'</div>'+
       '<div class="card tight" style="background:#faf7f6"><div class="kv"><span class="k">اليوم</span><span>'+esc(fmtDate(ui.bookDay))+'</span></div>'+
       '<div class="kv"><span class="k">الوقت</span><span>'+esc(fmtTime(ui.bookTime))+'</span></div>'+
       '<div class="kv"><span class="k">الخدمات</span><span style="text-align:left">'+esc(selIds.map(function(id){ var s=findSvcInPayload(p,id); return s?s.n:''; }).filter(Boolean).join(' + '))+'</span></div>'+
@@ -3790,7 +3791,7 @@ ACTIONS['book-day']=function(el){ ui.bookDay=el.getAttribute('data-date'); ui.bo
 ACTIONS['book-time']=function(el){ ui.bookTime=el.getAttribute('data-time'); render(); };
 ACTIONS['book-next']=function(){ ui.bookStep=Math.min(3,(ui.bookStep||0)+1); render(); window.scrollTo(0,0); };
 ACTIONS['book-back']=function(){ ui.bookStep=Math.max(0,(ui.bookStep||0)-1); render(); window.scrollTo(0,0); };
-ACTIONS['book-restart']=function(){ ui.bookStep=0; ui.bookSel={}; ui.bookTime=''; render(); };
+ACTIONS['book-restart']=function(){ ui.bookStep=0; ui.bookSel={}; ui.bookTime=''; ui.bookTempPass=''; render(); };
 ACTIONS['book-send']=function(){
   var p=bookPayload(); if(!p) return;
   var name=(document.getElementById('bk2-name').value||'').trim();
@@ -3812,7 +3813,7 @@ ACTIONS['book-send']=function(){
     .then(function(r){ return r.json(); })
     .then(function(res){
       ui.bookSending=false;
-      if(res && res.ok){ ui.bookStep=3; ui.bookCloud=true; ui.bookSentId=res.id; render(); window.scrollTo(0,0); }
+      if(res && res.ok){ ui.bookStep=3; ui.bookCloud=true; ui.bookSentId=res.id; ui.bookTempPass=res.tempPass||''; if(ui.bookTempPass)meSave({phone:digits(phone)}); render(); window.scrollTo(0,0); }
       else if(res && res.accountRequired){
         try{sessionStorage.setItem('salon.lastBookingHash',location.hash||'');}catch(e){}
         ui.me=null;location.hash='#me';toast('الرقم عنده حساب؛ ادخلي بالباسورد عشان نربط الحجز بملفك');
@@ -4163,6 +4164,7 @@ function saveAll_(body) {
       var old = byId[inc.id];
       if (old && old.passHash) {
         inc.passSalt = old.passSalt; inc.passHash = old.passHash; inc.passAt = old.passAt;
+        if(typeof inc.mustChangePass==='undefined') inc.mustChangePass=!!old.mustChangePass;
       }
       var iu = Number(inc.updatedAt || inc.createdAt || 0);
       var ou = old ? Number(old.updatedAt || old.createdAt || 0) : -1;
@@ -4244,7 +4246,7 @@ function book_(body){
   if(sid){var sessions=readType_('sessions'),session=null;for(var si=0;si<sessions.length;si++)if(sessions[si].id===sid&&Number(sessions[si].exp||0)>Date.now()){session=sessions[si];break;}if(!session)return {ok:false,error:'الجلسة انتهت. ادخلي على حسابك تاني قبل الحجز'};account=findCustById_(session.customerId);if(!account)return {ok:false,error:'الحساب مش موجود. كلمي الصالون'};}
   var name=String(account?account.name:(body.name||'')).trim(),phone=String(account?account.phone:(body.phone||'')).trim(),date=String(body.date||'').trim(),time=String(body.time||'').trim();
   if(!name||!phone||!date||!time)return {ok:false,error:'بيانات ناقصة'};
-  var customers=readType_('customers'),hit=account,ph=normalizePhone_(phone);
+  var customers=readType_('customers'),hit=account,ph=normalizePhone_(phone),tempPass='';
   if(!hit)for(var ci=0;ci<customers.length;ci++)if(normalizePhone_(customers[ci].phone)===ph){hit=customers[ci];break;}
   if(hit&&hit.passHash&&!account)return {ok:false,accountRequired:true,error:'الرقم مسجل بالفعل. ادخلي على حسابك عشان تحجزي.'};
   var lock=LockService.getScriptLock(),bookings,booking;
@@ -4258,10 +4260,11 @@ function book_(body){
     bookings.push(booking);writeType_('bookings',bookings);
   }finally{lock.releaseLock();}
   if(hit){if(body.birthday&&!hit.birthday)hit.birthday=String(body.birthday);if(body.email&&!hit.email)hit.email=String(body.email);if(!hit.name)hit.name=name;}
-  else{hit={id:'cu-'+id,name:name,phone:phone,email:String(body.email||''),birthday:String(body.birthday||''),notes:'',points:0,visits:0,claimed:{},createdAt:Date.now()};customers.push(hit);}
+  else{hit={id:'cu-'+id,name:name,phone:phone,email:String(body.email||''),birthday:String(body.birthday||''),notes:'',points:0,visits:0,claimed:{},createdAt:Date.now()};customers.push(hit);booking.customerId=hit.id;writeType_('bookings',bookings);}
+  if(!hit.passHash){tempPass=String(Math.floor(100000+Math.random()*900000));setPass_(hit,tempPass);hit.mustChangePass=true;}
   writeType_('customers',customers);
   var notify={email:false,telegram:false,errors:[]};try{notify=notify_(booking,readKV_('settings'));}catch(e){notify.errors.push(String(e));}
-  return {ok:true,id:id,hasPass:!!hit.passHash,notify:notify,rev:bumpRev_()};
+  return {ok:true,id:id,hasPass:!!hit.passHash,tempPass:tempPass,notify:notify,rev:bumpRev_()};
 }
 function rate_(body) {
   var id = String(body.id || '');
@@ -4334,7 +4337,7 @@ function accountUpdate_(body){
   if(!passOK_(c,current))return {ok:false,error:'الباسورد الحالي مش صحيح'};
   if(next&&next.length<6)return {ok:false,error:'الباسورد الجديد لازم يكون ٦ حروف أو أرقام على الأقل'};
   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return {ok:false,error:'الإيميل مش صحيح'};
-  c.email=email;if(next)setPass_(c,next);c.updatedAt=Date.now();writeType_('customers',customers);
+  c.email=email;if(next){setPass_(c,next);c.mustChangePass=false;}c.updatedAt=Date.now();writeType_('customers',customers);
   if(next)writeType_('sessions',sessions.filter(function(x){return x.customerId!==c.id&&Number(x.exp||0)>Date.now();}));
   return {ok:true,phone:c.phone||'',email:c.email||'',rev:bumpRev_()};
 }
@@ -4350,6 +4353,7 @@ function setpass_(body) {
   if (!pass) { pass = String(Math.floor(100000 + Math.random() * 900000)); shown = pass; }
   if (pass.length < 6) return { ok: false, error: 'الباسورد لازم ٦ حروف أو أرقام على الأقل' };
   setPass_(c, pass);
+  c.mustChangePass = true;
   writeType_('customers', customers);
   var sessions=readType_('sessions').filter(function(x){ return x.customerId!==c.id && Number(x.exp||0)>Date.now(); });
   writeType_('sessions',sessions);
@@ -4417,7 +4421,7 @@ function profileOf_(c) {
     },
     p: {
       name: c.name,
-      phone: c.phone || '', email: c.email || '',
+      phone: c.phone || '', email: c.email || '', mustChangePass: !!c.mustChangePass,
       since: c.createdAt ? Utilities.formatDate(new Date(Number(c.createdAt)), tz_(), 'yyyy-MM-dd') : '',
       birthday: c.birthday || '', visits: visits, points: points, rewards: rewards, offers: offers, upcoming:upcoming, history: history.slice(0, 20)
     }
