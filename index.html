@@ -299,7 +299,7 @@ function liveBookingsOn(dateKey){
   return bookingsOn(dateKey).filter(function(b){ return b.status!=='cancelled'; });
 }
 function slotCount(dateKey, time, exceptId){
-  return liveBookingsOn(dateKey).filter(function(b){ return b.time===time && b.id!==exceptId; }).length;
+  return liveBookingsOn(dateKey).filter(function(b){ return b.time===time && b.id!==exceptId && (b.status==='pending'||b.status==='confirmed'); }).length;
 }
 function hasConflict(dateKey, time, exceptId){ return slotCount(dateKey,time,exceptId)>=3; }
 function pointsFor(amount){
@@ -4111,7 +4111,7 @@ function publicState_(days) {
   var toMs = fromMs + (days || 21) * 86400000;
   var busyIndex = {};
   readType_('bookings').forEach(function (b) {
-    if (!b.date || b.status === 'cancelled') return;
+    if (!b.date || (b.status !== 'pending' && b.status !== 'confirmed')) return;
     var t = new Date(String(b.date) + 'T12:00:00').getTime();
     if (t < fromMs || t > toMs) return;
     var key=String(b.date)+' '+String(b.time||'');
@@ -4251,7 +4251,7 @@ function book_(body){
   lock.waitLock(10000);
   try{
     bookings=readType_('bookings');
-    var clash=bookings.filter(function(b){return b.date===date&&b.time===time&&b.status!=='cancelled';});
+    var clash=bookings.filter(function(b){return b.date===date&&b.time===time&&(b.status==='pending'||b.status==='confirmed');});
     if(clash.length>=3)return {ok:false,conflict:true,count:clash.length,remaining:0,busy:[{d:date,t:time,count:clash.length,remaining:0}]};
     var id='bk-'+Date.now().toString(36)+Math.floor(Math.random()*10000).toString(36);
     booking={id:id,date:date,time:time,name:name,phone:phone,email:String(account?account.email:(body.email||'')),customerId:hit?hit.id:'',serviceNames:(body.services||[]).slice(),serviceIds:[],note:String(body.note||''),status:'pending',source:account?'account':'link',createdAt:Date.now()};
