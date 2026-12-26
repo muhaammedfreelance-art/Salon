@@ -20,7 +20,8 @@
 html,body{margin:0;padding:0}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Geeza Pro","Segoe UI",Tahoma,system-ui,sans-serif;
-  background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.5;
+  background:radial-gradient(ellipse 34rem 24rem at 4% 3%,rgba(168,84,111,.085),transparent 72%),radial-gradient(ellipse 30rem 22rem at 98% 38%,rgba(193,147,79,.075),transparent 74%),linear-gradient(145deg,#fbf8f6 0%,var(--bg) 52%,#f5eeeb 100%); background-attachment:fixed;
+  color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.5;
 }
 body.client-page{
   min-height:100vh;
@@ -140,7 +141,7 @@ textarea{min-height:74px;resize:vertical}
 .slot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .slot{padding:11px 4px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:800;font-size:13.5px;text-align:center;cursor:pointer;direction:ltr}
 .slot.on{background:var(--rose);border-color:var(--rose);color:#fff}
-.slot.off{opacity:.35;text-decoration:line-through;cursor:default}
+.slot.off{opacity:.58;cursor:default}.slot-left{display:block;margin-top:3px;font-size:10px;line-height:1.1;font-weight:650;color:var(--muted);text-decoration:none}.slot.on .slot-left{color:rgba(255,255,255,.84)}
 .stars{display:flex;gap:8px;justify-content:center;font-size:34px;margin:10px 0;cursor:pointer}
 .stars span{opacity:.28;transition:.15s}
 .stars span.on{opacity:1;transform:scale(1.05)}
@@ -296,9 +297,10 @@ function bookingsOn(dateKey){
 function liveBookingsOn(dateKey){
   return bookingsOn(dateKey).filter(function(b){ return b.status!=='cancelled'; });
 }
-function hasConflict(dateKey, time, exceptId){
-  return liveBookingsOn(dateKey).some(function(b){ return b.time===time && b.id!==exceptId; });
+function slotCount(dateKey, time, exceptId){
+  return liveBookingsOn(dateKey).filter(function(b){ return b.time===time && b.id!==exceptId; }).length;
 }
+function hasConflict(dateKey, time, exceptId){ return slotCount(dateKey,time,exceptId)>=3; }
 function pointsFor(amount){
   var s=DB.settings;
   if(!s.pointsOn) return 0;
@@ -684,6 +686,7 @@ function statusBadge(st){
   if(st==='done') return '<span class="badge green">تمت</span>';
   if(st==='no-show') return '<span class="badge red">مجتش</span>';
   if(st==='cancelled') return '<span class="badge">ملغية</span>';
+  if(st==='pending') return '<span class="badge amber">بانتظار التأكيد</span>';
   return '<span class="badge blue">مؤكدة</span>';
 }
 function bookingRow(b){
@@ -694,6 +697,7 @@ function bookingRow(b){
   else if(b.phone) sub.push(b.phone);
   var extra='';
   if(b.source==='link') extra+=' <span class="badge rose">لينك</span>';
+  if(b.source==='account') extra+=' <span class="badge rose">حساب</span>';
   if(b.rating) extra+=' <span class="badge amber">★ '+b.rating+'</span>';
   return '<div class="item tap" data-act="open-booking" data-id="'+b.id+'">'+
     '<div class="av">'+esc(initials(b.name))+'</div>'+
@@ -840,10 +844,9 @@ ACTIONS['day-today']=function(){ ui.day=today(); render(); };
 ACTIONS['day-pick']=function(el){ if(el.value){ ui.day=el.value; render(); } };
 
 function timeOptions(dateKey, selected){
-  var taken={};
-  liveBookingsOn(dateKey).forEach(function(b){ taken[b.time]=b.name; });
   return slotsFor(dateKey).map(function(t){
-    var label=fmtTime(t)+(taken[t]?' — محجوز ('+taken[t]+')':'');
+    var count=slotCount(dateKey,t),left=Math.max(0,3-count);
+    var label=fmtTime(t)+' — '+(left===0?'اكتمل العدد':'فاضل '+left+' من ٣');
     return '<option value="'+t+'"'+(t===selected?' selected':'')+'>'+esc(label)+'</option>';
   }).join('');
 }
@@ -884,7 +887,7 @@ ACTIONS['save-booking']=function(){
   var ids=[].map.call(document.querySelectorAll('.svcbox:checked'), function(x){return x.value;});
   if(!name){ toast('اكتبي اسم العميلة'); return; }
   if(!time){ toast('اختاري الوقت'); return; }
-  if(hasConflict(date,time)){ toast('الوقت ده محجوز بالفعل'); return; }
+  if(hasConflict(date,time)){ toast('الموعد اكتمل: الحد الأقصى ٣ عميلات في نفس الوقت'); return; }
   var c=ensureCustomer(name, phone);
   DB.bookings.push({ id:uid(), date:date, time:time, customerId:c.id, name:name, phone:phone,
     serviceIds:ids, note:note, status:'confirmed', source:'manual', createdAt:Date.now() });
@@ -1112,12 +1115,13 @@ ACTIONS['import-parse']=function(){
     '<div class="kv"><span class="k">الخدمات</span><span>'+esc((p.s||[]).join(' + '))+'</span></div>'+
     (p.m?'<div class="kv"><span class="k">ملاحظات</span><span>'+esc(p.m)+'</span></div>':'')+
     '</div>'+
-    (conflict?'<p class="small" style="color:var(--amber)">⚠️ الموعد ده محجوز بالفعل. تقدري تحطيها في قائمة الانتظار أو تحجزيها فوق بعض.</p>':'')+
-    '<button class="btn btn-primary btn-block btn-sm" style="margin-top:8px" data-act="import-confirm" data-code="'+esc(m[1])+'">أضيفيها للحجوزات</button>'+
+    (conflict?'<p class="small" style="color:var(--amber)">⚠️ العدد اكتمل (٣ عميلات في نفس الوقت). ضيفيها لقائمة الانتظار.</p>':'')+
+    (conflict?'':'<button class="btn btn-primary btn-block btn-sm" style="margin-top:8px" data-act="import-confirm" data-code="'+esc(m[1])+'">أضيفيها للحجوزات</button>')+
     (conflict?'<button class="btn btn-block btn-sm" style="margin-top:6px" data-act="import-wait" data-code="'+esc(m[1])+'">حطيها في قائمة الانتظار</button>':'');
 };
 ACTIONS['import-confirm']=function(el){
   var p=b64d(el.getAttribute('data-code')); if(!p) return;
+  if(hasConflict(p.d,p.t)){toast('الموعد اكتمل: الحد الأقصى ٣ عميلات في نفس الوقت');return;}
   var c=ensureCustomer(p.n||'عميلة', p.p||'');
   var svcIds=(p.s||[]).map(function(name){
     var s=DB.services.filter(function(x){ return x.name===name; })[0];
@@ -3734,12 +3738,13 @@ function viewBookPage(){
     for(var mm=from; mm+step2<=to+1; mm+=step2){
       var t=hm(mm);
       var past=isToday && mm<=nowM+30;
-      var taken=!!busyMap[ui.bookDay+' '+t];
-      var off=past||taken;
-      slots.push('<button class="slot '+(ui.bookTime===t?'on':'')+(off?' off':'')+'" '+(off?'':'data-act="book-time" data-time="'+t+'"')+(taken?' title="محجوز"':'')+'>'+esc(fmtTime(t))+(taken?' ✕':'')+'</button>');
+      var count=Number(busyMap[ui.bookDay+' '+t]||0),left=Math.max(0,3-count),full=left===0;
+      var off=past||full;
+      var leftText=past?(isEn()?'Time passed':'انتهى الوقت'):(full?(isEn()?'Full':'اكتمل العدد'):(isEn()?'Seats left: '+left:'فاضل '+left+' من ٣'));
+      slots.push('<button class="slot '+(ui.bookTime===t?'on':'')+(off?' off':'')+'" '+(off?'':'data-act="book-time" data-time="'+t+'"')+(full?' title="اكتمل العدد"':'')+'>'+esc(fmtTime(t))+'<small class="slot-left">'+esc(leftText)+'</small></button>');
     }
     h+='<div class="sec-title" style="margin-top:16px">اختاري الوقت</div><div class="slot-grid">'+slots.join('')+'</div>';
-    if(ui.pub && ui.pub.ok) h+='<p class="xs muted center" style="margin-top:10px">المواعيد اللي عليها ✕ محجوزة بالفعل.</p>';
+    if(ui.pub && ui.pub.ok) h+='<p class="xs muted center" style="margin-top:10px">كل ميعاد يستقبل لحد ٣ عميلات، وهيظهرلك الأماكن المتبقية قبل الحجز.</p>';
     else if(ui.pub && ui.pub.error) h+='<p class="xs muted center" style="margin-top:10px">مش قادر أشوف المواعيد المحجوزة دلوقتي، هنأكدلك الموعد على واتساب.</p>';
     if(p.t) h+='<p class="xs muted center" style="margin-top:10px">'+esc(p.t)+'</p>';
     h+='<div class="row" style="gap:8px;margin-top:16px">'+
@@ -3812,7 +3817,7 @@ ACTIONS['book-send']=function(){
         ui.me=null;location.hash='#me';toast('الرقم عنده حساب؛ ادخلي بالباسورد عشان نربط الحجز بملفك');
       } else if(res && res.conflict){
         var m=(res.busy||[]).map(function(x){ return x.d+' '+x.t; });
-        m.forEach(function(k){ var a=k.split(' '); ui.pub=ui.pub||{busy:{}}; ui.pub.busy[k]=1; });
+        m.forEach(function(k){ ui.pub=ui.pub||{busy:{}}; ui.pub.busy[k]=3; });
         ui.bookTime=''; ui.bookStep=1; render();
         toast('الموعد ده اتحجز للأسف، اختاري وقت تاني');
       } else {
@@ -3853,7 +3858,7 @@ function loadPublic(){
     .then(function(res){
       if(res && res.ok){
         var b={};
-        (res.busy||[]).forEach(function(x){ b[x.d+' '+x.t]=1; });
+        (res.busy||[]).forEach(function(x){ b[x.d+' '+x.t]=Number(x.count)||1; });
         ui.pub={ok:true, busy:b, services:res.services||[], s:res.s||{}};
       } else {
         ui.pub={busy:{}, error:(res&&res.error)||'رد غير متوقع'};
@@ -4103,11 +4108,16 @@ function publicState_(days) {
   var todayStr = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   var fromMs = new Date(todayStr + 'T00:00:00').getTime();
   var toMs = fromMs + (days || 21) * 86400000;
-  var busy = readType_('bookings').filter(function (b) {
-    if (!b.date || b.status === 'cancelled') return false;
+  var busyIndex = {};
+  readType_('bookings').forEach(function (b) {
+    if (!b.date || b.status === 'cancelled') return;
     var t = new Date(String(b.date) + 'T12:00:00').getTime();
-    return t >= fromMs && t <= toMs;
-  }).map(function (b) { return { d: b.date, t: b.time }; });
+    if (t < fromMs || t > toMs) return;
+    var key=String(b.date)+' '+String(b.time||'');
+    if(!busyIndex[key])busyIndex[key]={d:b.date,t:b.time,count:0};
+    busyIndex[key].count++;
+  });
+  var busy=Object.keys(busyIndex).map(function(k){var x=busyIndex[k];x.remaining=Math.max(0,3-x.count);return x;});
   return {
     ok: true,
     s: {
@@ -4236,11 +4246,16 @@ function book_(body){
   var customers=readType_('customers'),hit=account,ph=normalizePhone_(phone);
   if(!hit)for(var ci=0;ci<customers.length;ci++)if(normalizePhone_(customers[ci].phone)===ph){hit=customers[ci];break;}
   if(hit&&hit.passHash&&!account)return {ok:false,accountRequired:true,error:'الرقم مسجل بالفعل. ادخلي على حسابك عشان تحجزي.'};
-  var bookings=readType_('bookings'),clash=bookings.filter(function(b){return b.date===date&&b.time===time&&b.status!=='cancelled';});
-  if(clash.length)return {ok:false,conflict:true,busy:clash.map(function(b){return {d:b.date,t:b.time};})};
-  var id='bk-'+Date.now().toString(36)+Math.floor(Math.random()*10000).toString(36);
-  var booking={id:id,date:date,time:time,name:name,phone:phone,email:String(account?account.email:(body.email||'')),customerId:hit?hit.id:'',serviceNames:(body.services||[]).slice(),serviceIds:[],note:String(body.note||''),status:'pending',source:account?'account':'link',createdAt:Date.now()};
-  bookings.push(booking);writeType_('bookings',bookings);
+  var lock=LockService.getScriptLock(),bookings,booking;
+  lock.waitLock(10000);
+  try{
+    bookings=readType_('bookings');
+    var clash=bookings.filter(function(b){return b.date===date&&b.time===time&&b.status!=='cancelled';});
+    if(clash.length>=3)return {ok:false,conflict:true,count:clash.length,remaining:0,busy:[{d:date,t:time,count:clash.length,remaining:0}]};
+    var id='bk-'+Date.now().toString(36)+Math.floor(Math.random()*10000).toString(36);
+    booking={id:id,date:date,time:time,name:name,phone:phone,email:String(account?account.email:(body.email||'')),customerId:hit?hit.id:'',serviceNames:(body.services||[]).slice(),serviceIds:[],note:String(body.note||''),status:'pending',source:account?'account':'link',createdAt:Date.now()};
+    bookings.push(booking);writeType_('bookings',bookings);
+  }finally{lock.releaseLock();}
   if(hit){if(body.birthday&&!hit.birthday)hit.birthday=String(body.birthday);if(body.email&&!hit.email)hit.email=String(body.email);if(!hit.name)hit.name=name;}
   else{hit={id:'cu-'+id,name:name,phone:phone,email:String(body.email||''),birthday:String(body.birthday||''),notes:'',points:0,visits:0,claimed:{},createdAt:Date.now()};customers.push(hit);}
   writeType_('customers',customers);
