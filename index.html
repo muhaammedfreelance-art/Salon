@@ -198,6 +198,10 @@ textarea{min-height:74px;resize:vertical}
 .invoice-page .kv.total{border:1px solid rgba(214,173,98,.48);border-radius:12px;background:#272116;margin-top:12px;padding:13px;color:#f3d58c;font-size:18px}
 .invoice-draft-summary{background:linear-gradient(145deg,#292216,#1b1915)!important;border:1px solid rgba(214,173,98,.4)!important;color:#fff5dc!important}
 .invoice-draft-summary .total{color:#f2d58e}
+.booking-review-summary{background:linear-gradient(145deg,#292216,#1b1915)!important;border:1px solid rgba(214,173,98,.48)!important;color:#fff5dc!important;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.booking-review-summary .kv{color:#fff5dc!important}
+.booking-review-summary .kv .k{color:#d6c59f!important}
+.booking-review-summary .kv.total{color:#f2d58e!important;border-color:rgba(214,173,98,.48)!important}
 @keyframes mz-logo-glow{0%,100%{box-shadow:0 0 0 5px rgba(214,173,98,.045),0 7px 26px rgba(214,173,98,.15)}50%{box-shadow:0 0 0 8px rgba(214,173,98,.08),0 8px 36px rgba(214,173,98,.25)}}
 @keyframes mz-sheen{0%,12%{left:-45%;opacity:0}28%{opacity:1}60%,100%{left:125%;opacity:0}}
 @media(max-width:520px){.bar{min-height:92px}.bar .logo{width:58px;height:58px}.bar .t1{font-size:19px}.site-hero{padding:30px 16px}.site-logo{width:152px;height:152px}.site-hero h1{font-size:24px}.site-section{font-size:18px}}
@@ -3937,7 +3941,7 @@ function viewBookPage(){
       '<label class="field"><span>الإيميل (اختياري)</span><input class="input" type="email" dir="ltr" id="bk2-email" placeholder="name@mail.com" value="'+esc(loggedProfile?loggedProfile.email||'':'')+'"'+(loggedProfile?' readonly':'')+'></label></div>'+
       '<p class="xs muted">تاريخ الميلاد بنبعتلك بيه هدية عيد ميلادك.</p>'+
       (p.b?'<p class="xs muted" style="margin-top:8px">'+(lang()==='en'?'After your first booking, a unique temporary password will appear on screen. Save it, sign in, and change it from your account settings.':'بعد أول حجز، هيظهرلك باسورد مؤقت خاص بيكي. احفظيه، ادخلي بيه على ملفك، وبعدها غيّريه من إعدادات حسابك.')+'</p>':'')+'</div>'+
-      '<div class="card tight" style="background:#faf7f6"><div class="kv"><span class="k">اليوم</span><span>'+esc(fmtDate(ui.bookDay))+'</span></div>'+
+      '<div class="card tight booking-review-summary"><div class="kv"><span class="k">اليوم</span><span>'+esc(fmtDate(ui.bookDay))+'</span></div>'+ 
       '<div class="kv"><span class="k">الوقت</span><span>'+esc(fmtTime(ui.bookTime))+'</span></div>'+
       '<div class="kv"><span class="k">الخدمات</span><span style="text-align:left">'+esc(selIds.map(function(id){ var s=findSvcInPayload(p,id); return s?s.n:''; }).filter(Boolean).join(' + '))+'</span></div>'+
       '<div class="kv total"><span>الإجمالي</span><span>'+esc(money(selIds.reduce(function(a,id){ var s=findSvcInPayload(p,id); return a+(s?+s.p:0); },0)))+'</span></div></div>'+
