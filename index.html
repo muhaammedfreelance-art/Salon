@@ -185,6 +185,19 @@ textarea{min-height:74px;resize:vertical}
 .site-info{background:linear-gradient(145deg,#171512,#100f0c);border:1px solid rgba(214,173,98,.45);border-radius:18px;padding:16px;color:#f7efdf;box-shadow:0 12px 30px rgba(0,0,0,.24)}
 .site-info .kv{border-bottom:1px solid rgba(214,173,98,.14)}
 .site-foot{text-align:center;padding:16px 0 4px;color:#b8a474;font-size:12px}
+.invoice-page{padding:22px;border-top:4px solid var(--lux-gold)!important}
+.invoice-head{padding:18px 14px 16px;border:1px solid rgba(214,173,98,.34);border-radius:16px;background:radial-gradient(ellipse at top,#252015,#13120f 74%);text-align:center}
+.invoice-logo{display:block;width:78px;height:78px;object-fit:cover;border-radius:50%;border:2px solid #d6ad62;margin:0 auto 10px;box-shadow:0 0 24px rgba(214,173,98,.14)}
+.invoice-title{font-size:20px;font-weight:900;color:#f0d48f;letter-spacing:.3px}
+.invoice-no{margin-top:4px;color:#fff8e9;font-weight:800;direction:ltr}
+.invoice-date{color:#d6c59f;font-size:12px;margin-top:5px}
+.invoice-subtitle{color:#d1c19b;margin-top:8px;font-size:12px}
+.invoice-page .hr{background:rgba(214,173,98,.45);height:1px;margin:16px -2px}
+.invoice-page .kv{padding:8px 2px;color:#f7efdf}
+.invoice-page .kv .k,.invoice-page .muted{color:#d0c09d}
+.invoice-page .kv.total{border:1px solid rgba(214,173,98,.48);border-radius:12px;background:#272116;margin-top:12px;padding:13px;color:#f3d58c;font-size:18px}
+.invoice-draft-summary{background:linear-gradient(145deg,#292216,#1b1915)!important;border:1px solid rgba(214,173,98,.4)!important;color:#fff5dc!important}
+.invoice-draft-summary .total{color:#f2d58e}
 @keyframes mz-logo-glow{0%,100%{box-shadow:0 0 0 5px rgba(214,173,98,.045),0 7px 26px rgba(214,173,98,.15)}50%{box-shadow:0 0 0 8px rgba(214,173,98,.08),0 8px 36px rgba(214,173,98,.25)}}
 @keyframes mz-sheen{0%,12%{left:-45%;opacity:0}28%{opacity:1}60%,100%{left:125%;opacity:0}}
 @media(max-width:520px){.bar{min-height:92px}.bar .logo{width:58px;height:58px}.bar .t1{font-size:19px}.site-hero{padding:30px 16px}.site-logo{width:152px;height:152px}.site-hero h1{font-size:24px}.site-section{font-size:18px}}
@@ -192,10 +205,22 @@ textarea{min-height:74px;resize:vertical}
 
 /* print */
 @media print{
+  @page{size:A4;margin:16mm}
   #topbar,#nav,#toast,#sheet-root,.no-print{display:none!important}
-  body{background:#fff}
-  main{padding:0;max-width:none}
-  .card{box-shadow:none;border:0;padding:0}
+  html,body{background:#fff!important;color:#17130c!important}
+  main{padding:0!important;max-width:none!important}
+  .card{box-shadow:none!important}
+  .invoice-page{width:100%;max-width:760px;margin:0 auto!important;padding:26px 32px!important;background:#fff!important;color:#17130c!important;border:1px solid #b18a40!important;border-top:7px solid #17130c!important;border-radius:8px!important;box-shadow:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .invoice-head{background:#fff!important;color:#17130c!important;border:0;border-bottom:2px solid #b18a40;border-radius:0;padding:0 0 16px;margin-bottom:18px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .invoice-logo{width:104px;height:104px;border-color:#b18a40;box-shadow:none}
+  .invoice-title,.invoice-no,.invoice-date,.invoice-subtitle{color:#17130c!important}
+  .invoice-page,.invoice-page *{color:#17130c}
+  .invoice-page .kv .k,.invoice-page .muted{color:#51472f!important}
+  .invoice-page .hr{background:#c5a45e!important}
+  .invoice-page .kv.total{background:#f5f0e4!important;border:1px solid #a68137!important;color:#17130c!important}
+  .invoice-page .kv.total *{color:#17130c!important}
+  .invoice-page .badge{background:#f5f0e4!important;color:#17130c!important;border:1px solid #b18a40}
+  .invoice-page .invoice-subtitle{color:#51472f!important}
 }
 @media(min-width:700px){
   .stats{grid-template-columns:repeat(4,1fr)}
@@ -1447,13 +1472,15 @@ function viewInvoice(id){
   if(!i) return '<div class="card"><div class="empty">الفاتورة مش موجودة</div></div>';
   var s=DB.settings;
   var age=invoiceAge(i), customer=i.customerId?cust(i.customerId):null;
-  var h='<div class="card invoice-page" style="border-top:5px solid '+esc(brandColor())+'">'+
-    '<div class="center" style="margin:0 auto 10px">'+logoHTML(54)+'</div>'+
-    '<div class="center b" style="font-size:16px;margin-bottom:6px">'+esc(customText('invTitle'))+'</div>'+ 
-    '<div class="row"><div style="flex:1"><div class="b" style="font-size:17px">'+esc(s.salonName||'الصالون')+'</div>'+
-      '<div class="xs muted">'+esc(s.phone||'')+'</div></div>'+
-      '<div class="end"><div class="badge">'+esc(i.number)+'</div><div class="xs muted" style="margin-top:4px">'+esc(fmtDate(i.date))+'</div></div></div>'+
-    '<div class="center xs muted" style="margin-top:8px">'+esc(customText('invNote'))+'</div>'+
+  var h='<div class="card invoice-page">'+
+    '<div class="invoice-head">'+
+      '<img class="invoice-logo" src="'+esc(s.logo||DEFAULT_LOGO_DATA)+'" alt="MZ Beauty Salon">'+
+      '<div class="invoice-title">'+esc(s.salonName||'MZ Beauty Salon')+'</div>'+
+      '<div class="invoice-no">'+esc(customText('invTitle'))+' '+esc(i.number)+'</div>'+
+      '<div class="invoice-date">'+esc(fmtDate(i.date))+'</div>'+
+      (s.phone?'<div class="invoice-date" dir="ltr">'+esc(s.phone)+'</div>':'')+
+      '<div class="invoice-subtitle">'+esc(customText('invNote'))+'</div>'+ 
+    '</div>'+ 
     '<div class="hr"></div>'+
     '<div class="kv"><span class="k">العميلة</span><span>'+esc(i.name)+'</span></div>'+
     (customer?'<div class="kv"><span class="k">كود العميلة</span><span dir="ltr">'+esc(customerUserId(customer))+'</span></div>':'')+
@@ -1473,7 +1500,7 @@ function viewInvoice(id){
     '<div class="xs muted center" style="margin-top:14px">'+esc(customText('invFooter'))+'</div>'+
   '</div>';
   h+='<div class="row wrap no-print" style="gap:8px">'+
-    '<button class="btn btn-wa btn-sm" style="flex:1" data-act="invoice-wa" data-id="'+i.id+'">إرسال واتساب</button>'+
+    '<button class="btn btn-wa btn-sm" style="flex:1" data-act="invoice-wa" data-id="'+i.id+'">إرسال صورة الفاتورة</button>'+
     '<button class="btn btn-sm" data-act="invoice-print">طباعة / حفظ PDF</button>'+
     '<button class="btn btn-sm btn-danger" data-act="invoice-del" data-id="'+i.id+'">حذف</button>'+
   '</div>';
@@ -1481,8 +1508,74 @@ function viewInvoice(id){
 }
 ACTIONS['invoice-wa']=function(el){
   var i=inv(el.getAttribute('data-id')); if(!i) return;
-  waOpen(i.phone||'', invoiceText(i));
+  shareInvoiceImage(i);
 };
+function invoiceImageBlob(i){
+  return new Promise(function(resolve,reject){
+    var items=Array.isArray(i.items)?i.items:[], W=900, H=850+items.length*62;
+    var canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+    var ctx=canvas.getContext('2d');if(!ctx){reject(new Error('تعذر تجهيز صورة الفاتورة'));return;}
+    var pad=62, gold='#b18a40', ink='#17130c';
+    function text(value,x,y,size,color,align,weight,dir){
+      ctx.save();ctx.font=(weight||'500')+' '+size+'px Tahoma,Arial,sans-serif';ctx.fillStyle=color||ink;ctx.textAlign=align||'right';ctx.textBaseline='middle';
+      if('direction' in ctx)ctx.direction=dir||'rtl';ctx.fillText(String(value==null?'':value),x,y,W-2*pad);ctx.restore();
+    }
+    function line(y){ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.strokeStyle='#d8cba9';ctx.lineWidth=1;ctx.stroke();}
+    function draw(logo){
+      ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,W,H);
+      ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.strokeRect(20,20,W-40,H-40);
+      ctx.fillStyle='#11100d';ctx.fillRect(22,22,W-44,288);
+      ctx.fillStyle=gold;ctx.fillRect(22,22,W-44,5);
+      if(logo){try{ctx.drawImage(logo,(W-116)/2,48,116,116);}catch(e){}}
+      text(DB.settings.salonName||'MZ Beauty Salon',W/2,190,32,'#f1d58d','center','700','ltr');
+      text(customText('invTitle')+' '+i.number,W/2,237,25,'#fff8e8','center','700','rtl');
+      text(fmtDate(i.date),W/2,275,18,'#d8caa8','center','500','rtl');
+      var y=365;
+      text(isEn()?'CUSTOMER':'بيانات العميلة',W-pad,y,20,gold,'right','700');y+=48;
+      text((isEn()?'Name: ':'الاسم: ')+(i.name||''),W-pad,y,21,ink,'right','600');y+=42;
+      var c=i.customerId?cust(i.customerId):null;
+      if(c){text((isEn()?'Customer ID: ':'كود العميلة: ')+customerUserId(c),W-pad,y,18,'#51472f','right','500');y+=38;}
+      if(i.phone){text((isEn()?'Phone: ':'الموبايل: ')+i.phone,W-pad,y,18,'#51472f','right','500');y+=38;}
+      var age=invoiceAge(i);if(age){text((isEn()?'Age: ':'السن: ')+age,W-pad,y,18,'#51472f','right','500');y+=38;}
+      y+=16;line(y);y+=36;
+      text(isEn()?'SERVICES':'الخدمات',W-pad,y,20,gold,'right','700');y+=38;
+      items.forEach(function(it){
+        text((it.name||'')+' × '+(+it.qty||0),W-pad,y,19,ink,'right','500');
+        text(money((+it.price||0)*(+it.qty||0)),pad,y,19,ink,'left','600','ltr');
+        y+=48;line(y-20);
+      });
+      y+=12;
+      if(i.discount){text(isEn()?'Discount':'الخصم',W-pad,y,18,'#51472f','right','500');text('-'+money(i.discount),pad,y,18,ink,'left','500','ltr');y+=38;}
+      if(i.pointsUsed){text(isEn()?'Points used':'نقاط مستخدمة',W-pad,y,18,'#51472f','right','500');text('-'+money(i.pointsValue),pad,y,18,ink,'left','500','ltr');y+=38;}
+      y+=12;ctx.fillStyle='#f2ead8';ctx.fillRect(pad,y-24,W-pad*2,62);ctx.strokeStyle=gold;ctx.lineWidth=2;ctx.strokeRect(pad,y-24,W-pad*2,62);
+      text(isEn()?'TOTAL':'الإجمالي',W-pad-18,y+7,23,ink,'right','700');text(money(i.total),pad+18,y+7,23,ink,'left','700','ltr');y+=82;
+      if(i.method){text((isEn()?'Payment: ':'طريقة الدفع: ')+i.method,W-pad,y,17,'#51472f','right','500');y+=34;}
+      if(i.pointsEarned){text((isEn()?'Points earned: ':'نقاط اتحسبت: ')+i.pointsEarned,W-pad,y,17,'#51472f','right','500');y+=34;}
+      if(i.notes){text((isEn()?'Notes: ':'ملاحظات: ')+i.notes,W-pad,y,17,'#51472f','right','500');y+=34;}
+      text(customText('invFooter'),W/2,H-68,18,'#73571f','center','600','rtl');
+      asBlob();
+    }
+    function asBlob(){if(canvas.toBlob)canvas.toBlob(function(blob){blob?resolve(blob):reject(new Error('تعذر حفظ صورة الفاتورة'));},'image/png');else{fetch(canvas.toDataURL('image/png')).then(function(r){return r.blob();}).then(resolve,reject);}}
+    var src=DB.settings.logo||DEFAULT_LOGO_DATA;
+    if(src){var img=new Image();img.onload=function(){draw(img);};img.onerror=function(){draw(null);};img.src=src;}else draw(null);
+  });
+}
+function shareInvoiceImage(i){
+  toast(isEn()?'Preparing invoice image…':'بجهز صورة الفاتورة…');
+  invoiceImageBlob(i).then(function(blob){
+    var filename='MZ-'+String(i.number||'invoice').replace(/[^a-z0-9_-]/gi,'')+'.png';
+    var file;try{file=new File([blob],filename,{type:'image/png'});}catch(e){file=null;}
+    if(file&&navigator.share&&navigator.canShare){
+      try{if(navigator.canShare({files:[file]})){navigator.share({title:'MZ Beauty Salon - '+i.number,files:[file]}).catch(function(err){if(err&&err.name!=='AbortError')downloadInvoiceImage(blob,filename,i);});return;}}catch(e){}
+    }
+    downloadInvoiceImage(blob,filename,i);
+  }).catch(function(){toast(isEn()?'Could not create the invoice image':'مش قادر أجهز صورة الفاتورة');});
+}
+function downloadInvoiceImage(blob,filename,i){
+  var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},30000);
+  if(i.phone)waOpen(i.phone,'');
+  toast(isEn()?'Invoice image downloaded. Attach it in WhatsApp.':'صورة الفاتورة اتحملت. أرفقيها في واتساب.');
+}
 ACTIONS['invoice-print']=function(){ window.print(); };
 ACTIONS['invoice-del']=function(el){
   var id=el.getAttribute('data-id');
@@ -1560,7 +1653,7 @@ function invoiceSheet(){
       '<label class="field"><span>استخدام نقاط (عندها '+esc(custPoints(c))+' نقطة = '+esc(money(pointWorth(custPoints(c))))+')</span>'+
       '<input class="input" id="iv-points" type="number" min="0" max="'+custPoints(c)+'" value="'+esc(d.pointsUsed||0)+'" data-onchange="inv-calc"></label>':'')+
     '<label class="field"><span>ملاحظات</span><input class="input" id="iv-notes" value="'+esc(d.notes||'')+'"></label>'+
-    '<div class="card tight" style="background:#faf7f6;margin:10px 0"><div class="kv"><span class="k">الإجمالي قبل الخصم</span><span>'+esc(money(draftSubtotal()))+'</span></div>'+
+    '<div class="card tight invoice-draft-summary" style="margin:10px 0"><div class="kv"><span class="k">الإجمالي قبل الخصم</span><span>'+esc(money(draftSubtotal()))+'</span></div>'+
       '<div class="kv total"><span>الإجمالي</span><span id="iv-total">'+esc(money(draftTotal()))+'</span></div>'+
       '<div class="xs muted" id="iv-pts-hint">'+esc(pointsHintText())+'</div></div>';
   sheet('فاتورة جديدة', body,
@@ -3522,7 +3615,7 @@ Object.keys(I18N_EXTRA8).forEach(function(k){ if(!I18N_EN[k]) I18N_EN[k]=I18N_EX
 Object.keys(I18N_EXTRA9).forEach(function(k){ if(!I18N_EN[k]) I18N_EN[k]=I18N_EXTRA9[k]; });
 Object.keys(I18N_EXTRA10).forEach(function(k){ if(!I18N_EN[k]) I18N_EN[k]=I18N_EXTRA10[k]; });
 Object.keys(I18N_EXTRA11).forEach(function(k){ I18N_EN[k]=I18N_EXTRA11[k]; });
-Object.assign(I18N_EN,{'دوّري بالاسم أو الموبايل أو كود العميلة':'Search by name, phone, or customer ID','دوّري برقم الفاتورة أو الاسم أو كود العميلة':'Search by invoice, name, or customer ID','كود العميلة':'Customer ID','افتكر الجهاز ده وماتطلبش الكود تاني':'Remember this device and skip the code next time','روابط العميلات':'Customer links','معاينة روابط العميلات':'Preview customer links','لينك لوكيشن المكان من Google Maps':'Google Maps location link','لوكيشن المكان':'Salon location','واتساب الصالون':'Salon WhatsApp'});
+Object.assign(I18N_EN,{'دوّري بالاسم أو الموبايل أو كود العميلة':'Search by name, phone, or customer ID','دوّري برقم الفاتورة أو الاسم أو كود العميلة':'Search by invoice, name, or customer ID','كود العميلة':'Customer ID','افتكر الجهاز ده وماتطلبش الكود تاني':'Remember this device and skip the code next time','روابط العميلات':'Customer links','معاينة روابط العميلات':'Preview customer links','لينك لوكيشن المكان من Google Maps':'Google Maps location link','لوكيشن المكان':'Salon location','واتساب الصالون':'Salon WhatsApp','إرسال صورة الفاتورة':'Share invoice image','طباعة / حفظ PDF':'Print / save PDF'});
 ['س','ص','م','د','و','أو'].forEach(function(k){ delete I18N_EN[k]; });
 var I18N_PHRASES = null;
 function i18nPhrases(){
