@@ -3553,7 +3553,7 @@ var CUSTOM_DEFS = [
 function lang(){
   var key=(typeof isPublicRoute==='function'&&isPublicRoute())?'salon.client.lang':'salon.owner.lang';
   try{var v=localStorage.getItem(key);if(v==='en'||v==='ar')return v;}catch(e){}
-  return 'ar';
+  return key==='salon.client.lang'?'en':'ar';
 }
 function clientLangButton(){var next=lang()==='en'?'ar':'en';return '<div class="center" style="margin:8px 0"><button class="btn btn-sm" data-act="client-lang" data-lang="'+next+'">'+(next==='en'?'English':'العربية')+'</button></div>';}
 function T(s){
@@ -3819,7 +3819,7 @@ function viewBookPage(){
       '<div class="card"><div class="empty">اطلبي من الصالون لينك جديد.</div></div>';
   }
   try{sessionStorage.setItem('salon.lastBookingHash',location.hash||'');}catch(e){}
-  if(ui.pub && ui.pub.loading) return '<div class=\"book-top\"><p>بنجهزلك صفحة الحجز…</p></div>';
+  if(ui.pub && ui.pub.loading) return '<div class="book-top"><p>'+(lang()==='en'?'Loading booking page…':'جاري تحميل صفحة الحجز…')+'</p></div>';
   if(p.b && typeof pubSet==='function') pubSet(p.b);
   if(ui.pub && ui.pub.services && ui.pub.services.length){
     p = Object.assign({}, p, { sv: ui.pub.services });
@@ -3835,7 +3835,6 @@ function viewBookPage(){
     p.wl = lang()==='en' ? (ui.pub.s.we || ui.pub.s.wa || p.wl) : (ui.pub.s.wa || p.wl);
     p.bn = lang()==='en' ? (ui.pub.s.be || ui.pub.s.ba || p.bn) : (ui.pub.s.ba || p.bn);
   }
-  if(p.ln==='en'||p.ln==='ar') ui.pubLang=p.ln;
   if(p.br) applyBrandColor(p.br);
   var step=ui.bookStep||0;
   var sel=ui.bookSel||{};
