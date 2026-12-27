@@ -55,6 +55,9 @@ main{max-width:780px;margin:0 auto;padding:0 14px 108px}
 
 /* primitives */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;margin:12px 0}
+@keyframes salon-card-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.card{animation:salon-card-in .22s ease-out both}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
 .card.tight{padding:11px 13px}
 .sec-title{display:flex;align-items:center;gap:8px;margin:18px 2px 4px;font-size:14px;font-weight:800;color:#5c4a51}
 .sec-title .sp{flex:1}
@@ -340,10 +343,19 @@ function findCustomerByPhone(p){
   var d=normalizePhoneClient(p); if(d.length<8) return null;
   return DB.customers.filter(function(c){ return normalizePhoneClient(c.phone)===d; })[0] || null;
 }
+function makeCustomerUserId(){
+  var used={}; DB.customers.forEach(function(c){if(c)used[customerUserId(c).toUpperCase()]=1;});
+  var code=''; do{code='MZ-'+randStr(6).toUpperCase();}while(used[code]); return code;
+}
+function customerUserId(c){
+  if(!c)return '';
+  if(c.userId)return String(c.userId);
+  return 'MZ-'+String(c.id||'unknown').replace(/[^a-z0-9]/gi,'').slice(-8).toUpperCase();
+}
 function ensureCustomer(name, phone){
   var c = findCustomerByPhone(phone);
   if(c){ if(name && !c.name) c.name = name; return c; }
-  var nc = { id:uid(), name:(name||'عميلة جديدة').trim(), phone:phoneNice(phone), notes:'', points:0,
+  var nc = { id:uid(), userId:makeCustomerUserId(), name:(name||'عميلة جديدة').trim(), phone:phoneNice(phone), notes:'', points:0,
     visits:0, claimed:{}, token:(typeof randToken==='function'?randToken():''), createdAt:Date.now() };
   DB.customers.push(nc);
   return nc;
@@ -445,9 +457,11 @@ function invoiceText(inv){
   var s=DB.settings, lines=[];
   lines.push((s.salonName||'الصالون'));
   if(s.phone) lines.push('📞 '+s.phone);
-  lines.push('فاتورة رقم '+inv.number);
+  lines.push(customText('invTitle')+' '+inv.number);
+  var intro=customText('invNote'); if(intro)lines.push(intro);
   lines.push('التاريخ: '+fmtDate(inv.date));
   lines.push('العميلة: '+inv.name);
+  var customer=inv.customerId?cust(inv.customerId):null;if(customer)lines.push('كود العميلة: '+customerUserId(customer));
   if(inv.phone) lines.push('الموبايل: '+inv.phone);
   var age=invoiceAge(inv);if(age)lines.push('السن: '+age);
   lines.push('—————————');
@@ -1148,7 +1162,7 @@ function viewCustomers(){
   var list=DB.customers.slice();
   if(q){
     var qq=q.toLowerCase();
-    list=list.filter(function(c){ return (c.name||'').toLowerCase().indexOf(qq)>=0 || digits(c.phone).indexOf(digits(q))>=0; });
+    list=list.filter(function(c){ return (c.name||'').toLowerCase().indexOf(qq)>=0 || customerUserId(c).toLowerCase().indexOf(qq)>=0 || digits(c.phone).indexOf(digits(q))>=0; });
   }
   list.sort(function(a,b){
     var la=customerStats(a.id).last, lb=customerStats(b.id).last;
@@ -1157,7 +1171,7 @@ function viewCustomers(){
     return (a.name||'').localeCompare(b.name||'');
   });
   var h='<div class="card tight"><div class="row" style="gap:8px">'+
-    '<input class="input" data-in="q" value="'+esc(ui.q||'')+'" placeholder="دوّري بالاسم أو الموبايل" style="flex:1">'+
+    '<input class="input" data-in="q" value="'+esc(ui.q||'')+'" placeholder="دوّري بالاسم أو الموبايل أو كود العميلة" style="flex:1">'+
     '<button class="btn btn-primary btn-sm" data-act="new-customer">+</button></div></div>';
   if(!list.length){
     h+='<div class="card"><div class="empty"><span class="e">👥</span>'+(q?'مفيش نتايج':'لسه مفيش عميلات')+'</div></div>';
@@ -1168,7 +1182,7 @@ function viewCustomers(){
     return '<div class="item tap" data-act="open-customer" data-id="'+c.id+'">'+
       '<div class="av">'+esc(initials(c.name))+'</div>'+
       '<div style="flex:1;min-width:0"><div class="n">'+esc(c.name)+'</div>'+
-        '<div class="m">'+esc(c.phone||'بدون رقم')+(st.last?' · آخر زيارة '+esc(fmtDateShort(st.last.date)):'')+'</div></div>'+
+        '<div class="m">'+esc(customerUserId(c))+' · '+esc(c.phone||'بدون رقم')+(st.last?' · آخر زيارة '+esc(fmtDateShort(st.last.date)):'')+'</div></div>'+
       '<div class="end"><div class="b small">'+esc(money(st.total))+'</div>'+
         '<div class="xs muted">'+esc(custPoints(c))+' نقطة</div></div>'+
     '</div>';
@@ -1188,6 +1202,7 @@ function viewCustomer(id){
   var h='<div class="card"><div class="row top">'+
     '<div class="av" style="width:52px;height:52px;font-size:20px">'+esc(initials(c.name))+'</div>'+
     '<div style="flex:1;min-width:0"><div class="b" style="font-size:17px">'+esc(c.name)+'</div>'+
+      '<div class="small muted">كود العميلة: <b dir="ltr">'+esc(customerUserId(c))+'</b></div>'+
       '<div class="small muted" style="direction:ltr">'+esc(c.phone||'—')+'</div>'+
       (c.birthday?'<div class="xs muted">🎂 '+esc(fmtDate(c.birthday))+'</div>':'')+
       '<div class="pill-row" style="margin-top:6px"><span class="badge rose">'+esc(custPoints(c))+' نقطة</span>'+
@@ -1272,7 +1287,7 @@ ACTIONS['save-customer']=function(){
   if(!name){ toast('اكتبي الاسم'); return; }
   var existing=findCustomerByPhone(phone);
   if(existing){ closeSheet(); location.hash='#/customer/'+existing.id; render(); toast('الرقم ده مسجل قبل كده؛ فتحنا ملف العميلة ✅'); return; }
-  var c={ id:uid(), name:name, phone:phone,
+  var c={ id:uid(), userId:makeCustomerUserId(), name:name, phone:phone,
     birthday:(document.getElementById('c-bday')?document.getElementById('c-bday').value:''),
     email:(document.getElementById('c-email')?document.getElementById('c-email').value:'').trim(),
     notes:(document.getElementById('c-notes').value||'').trim(), points:0, visits:0, claimed:{},
@@ -1367,14 +1382,14 @@ function viewInvoices(){
   var list=DB.invoices.slice().sort(function(a,b){ return (b.date+b.number).localeCompare(a.date+a.number); });
   if(q){
     var qq=q.toLowerCase();
-    list=list.filter(function(i){ return (i.name||'').toLowerCase().indexOf(qq)>=0 || (i.number||'').toLowerCase().indexOf(qq)>=0; });
+    list=list.filter(function(i){ var c=i.customerId?cust(i.customerId):null; return (i.name||'').toLowerCase().indexOf(qq)>=0 || (i.number||'').toLowerCase().indexOf(qq)>=0 || (c&&customerUserId(c).toLowerCase().indexOf(qq)>=0) || digits(i.phone).indexOf(digits(q))>=0; });
   }
   var t=today();
   var todayTotal=DB.invoices.filter(function(i){ return i.date===t; }).reduce(function(a,i){ return a+(+i.total||0); },0);
   var h='<div class="stats">'+stat('فواتير النهاردة', DB.invoices.filter(function(i){return i.date===t;}).length,'')+
     stat('دخل النهاردة', money(todayTotal),'sm')+'</div>';
   h+='<div class="card tight"><div class="row" style="gap:8px">'+
-    '<input class="input" data-in="invQ" value="'+esc(ui.invQ||'')+'" placeholder="دوّري برقم الفاتورة أو الاسم" style="flex:1">'+
+    '<input class="input" data-in="invQ" value="'+esc(ui.invQ||'')+'" placeholder="دوّري برقم الفاتورة أو الاسم أو كود العميلة" style="flex:1">'+
     '<button class="btn btn-primary btn-sm" data-act="new-invoice">+</button></div></div>';
   if(!list.length){
     return h+'<div class="card"><div class="empty"><span class="e">🧾</span>مفيش فواتير لسه</div></div>';
@@ -1394,13 +1409,17 @@ function viewInvoice(id){
   var i=inv(id);
   if(!i) return '<div class="card"><div class="empty">الفاتورة مش موجودة</div></div>';
   var s=DB.settings;
-  var age=invoiceAge(i);
-  var h='<div class="card">'+
+  var age=invoiceAge(i), customer=i.customerId?cust(i.customerId):null;
+  var h='<div class="card invoice-page" style="border-top:5px solid '+esc(brandColor())+'">'+
+    '<div class="center" style="margin:0 auto 10px">'+logoHTML(54)+'</div>'+
+    '<div class="center b" style="font-size:16px;margin-bottom:6px">'+esc(customText('invTitle'))+'</div>'+ 
     '<div class="row"><div style="flex:1"><div class="b" style="font-size:17px">'+esc(s.salonName||'الصالون')+'</div>'+
       '<div class="xs muted">'+esc(s.phone||'')+'</div></div>'+
       '<div class="end"><div class="badge">'+esc(i.number)+'</div><div class="xs muted" style="margin-top:4px">'+esc(fmtDate(i.date))+'</div></div></div>'+
+    '<div class="center xs muted" style="margin-top:8px">'+esc(customText('invNote'))+'</div>'+
     '<div class="hr"></div>'+
     '<div class="kv"><span class="k">العميلة</span><span>'+esc(i.name)+'</span></div>'+
+    (customer?'<div class="kv"><span class="k">كود العميلة</span><span dir="ltr">'+esc(customerUserId(customer))+'</span></div>':'')+
     (i.phone?'<div class="kv"><span class="k">الموبايل</span><span style="direction:ltr">'+esc(i.phone)+'</span></div>':'')+
     (age?'<div class="kv"><span class="k">السن</span><span>'+esc(age)+'</span></div>':'')+
     '<div class="hr"></div>'+
@@ -1414,7 +1433,7 @@ function viewInvoice(id){
     (i.method?'<div class="kv"><span class="k">الدفع</span><span>'+esc(i.method)+'</span></div>':'')+
     (i.pointsEarned?'<div class="kv"><span class="k">نقاط اتحسبت</span><span>+'+esc(i.pointsEarned)+'</span></div>':'')+
     (i.notes?'<div class="kv"><span class="k">ملاحظات</span><span>'+esc(i.notes)+'</span></div>':'')+
-    '<div class="xs muted center" style="margin-top:14px">شكراً لزيارتك 💕</div>'+
+    '<div class="xs muted center" style="margin-top:14px">'+esc(customText('invFooter'))+'</div>'+
   '</div>';
   h+='<div class="row wrap no-print" style="gap:8px">'+
     '<button class="btn btn-wa btn-sm" style="flex:1" data-act="invoice-wa" data-id="'+i.id+'">إرسال واتساب</button>'+
@@ -2163,8 +2182,8 @@ var BK_KEY = 'salon.backend', LS_KEY = 'salon.lastSync', ER_KEY = 'salon.syncErr
 var TYPES = ['services','customers','invoices','offers','bookings','waitlist','packages','rewards'];
 var ADMIN_KEY='salon.admin.key';
 var CLOUD = { url:'', online:null, lastSync:0, busy:false, lastError:'', lastErrorAt:0, testing:false, testLog:[] };
-function getAdminKey(){try{return sessionStorage.getItem(ADMIN_KEY)||'';}catch(e){return '';}}
-function setAdminKey(v){try{if(v)sessionStorage.setItem(ADMIN_KEY,String(v));else sessionStorage.removeItem(ADMIN_KEY);}catch(e){}}
+function getAdminKey(){try{var k=localStorage.getItem(ADMIN_KEY)||'';if(!k){k=sessionStorage.getItem(ADMIN_KEY)||'';if(k)localStorage.setItem(ADMIN_KEY,k);}return k;}catch(e){return '';}}
+function setAdminKey(v){try{if(v){localStorage.setItem(ADMIN_KEY,String(v));sessionStorage.removeItem(ADMIN_KEY);}else{localStorage.removeItem(ADMIN_KEY);sessionStorage.removeItem(ADMIN_KEY);}}catch(e){}}
 var SNAP = null;
 try{ CLOUD.url = localStorage.getItem(BK_KEY) || ''; }catch(e){}
 try{ CLOUD.lastSync = +(localStorage.getItem(LS_KEY)||0); }catch(e){}
@@ -2802,6 +2821,7 @@ function profileBody(p){
   var h='';
   h+='<div class="card"><div class="row"><div class="av" style="width:46px;height:46px;font-size:18px">'+esc(initials(p.name||'؟'))+'</div>'+
     '<div style="flex:1"><div class="b" style="font-size:17px">'+esc(p.name||'')+'</div>'+
+    '<div class="xs muted">كود العميلة: <b dir="ltr">'+esc(p.userId||'')+'</b></div>'+ 
     '<div class="xs muted">عضو معانا من '+esc(p.since?fmtDate(p.since):'—')+'</div></div></div>'+
     '<div class="stats" style="margin-bottom:0">'+
       stat('زياراتك', p.visits||0,'')+
@@ -2996,7 +3016,7 @@ ACTIONS['cust-pass-wa']=function(el){
 };
 
 /* ================= OWNER LOCK (كود المالك) ================= */
-var LOCK_KEY = 'salon.lock', SESS_KEY = 'salon.unlocked';
+var LOCK_KEY = 'salon.lock', SESS_KEY = 'salon.unlocked', TRUST_KEY='salon.owner.remember-device';
 
 /* SHA-256 صغير وسريع بالجافاسكريبت — بيشتغل من غير إنترنت ومن ملف على الجهاز */
 function sha256hex(str){
@@ -3054,13 +3074,15 @@ function lockExists(){ var d=lockData(); return !!(d && d.hash); }
 var LOCK_IDLE_MS = 30*60*1000;
 function isUnlocked(){
   try{
+    if(localStorage.getItem(TRUST_KEY)==='1') return true;
     if(sessionStorage.getItem(SESS_KEY)!=='1') return false;
     var ts = Number(sessionStorage.getItem(SESS_KEY+'.ts')||0);
     if(ts && (Date.now()-ts) > LOCK_IDLE_MS) return false;
     return true;
   }catch(e){ return false; }
 }
-function lockUnlock(){
+function lockUnlock(remember){
+  if(remember){try{localStorage.setItem(TRUST_KEY,'1');}catch(e){}}
   try{ sessionStorage.setItem(SESS_KEY,'1'); sessionStorage.setItem(SESS_KEY+'.ts', String(Date.now())); }catch(e){}
 }
 function lockTouch(){
@@ -3077,7 +3099,7 @@ function lockVerify(code){
   var d=lockData(); if(!d) return false;
   try{ return hashCode(code,d.salt)===d.hash; }catch(e){ return false; }
 }
-function lockClear(){ try{ localStorage.removeItem(LOCK_KEY); }catch(e){} try{ sessionStorage.removeItem(SESS_KEY); }catch(e){} }
+function lockClear(){ try{ localStorage.removeItem(LOCK_KEY);localStorage.removeItem(TRUST_KEY); }catch(e){} try{ sessionStorage.removeItem(SESS_KEY); }catch(e){} }
 
 /* ---------- screens ---------- */
 function lockShell(title, sub, inner){
@@ -3104,7 +3126,8 @@ function viewLockScreen(){
     '<div class="card">'+
     (err?'<div class="card tight" style="background:#fdf1f2;border-color:#f2d3d7;margin:0 0 10px"><div class="small">'+esc(err)+'</div></div>':'')+
     '<label class="field"><span>كود الصالون</span><input class="input" id="lk-try" type="password" inputmode="numeric" dir="ltr" placeholder="••••" autocomplete="current-password"></label>'+
-    '<button class="btn btn-primary btn-block" data-act="lock-try">دخول</button>'+
+    '<label class="small" style="display:flex;align-items:center;gap:8px;margin:8px 0 12px"><input type="checkbox" id="lk-remember" checked> افتكر الجهاز ده وماتطلبش الكود تاني</label>'+ 
+    '<button class="btn btn-primary btn-block" data-act="lock-try">دخول</button>'+ 
     '<button class="btn btn-sm btn-block" style="margin-top:10px" data-act="lock-recover-open">نسيت الكود</button>'+
     '</div>'+
     '<p class="xs muted center" style="margin-top:14px">العملاء بيدخلوا من لينك الحجز أو «ملفي» — مش من هنا.</p>');
@@ -3130,7 +3153,7 @@ ACTIONS['lock-save']=function(){
   if(a.length<4){ ui.lockErr='الكود لازم ٤ أرقام على الأقل'; render(); return; }
   if(a!==b){ ui.lockErr='الكودين مش زي بعض'; render(); return; }
   ui.lockErr='';
-  lockSave(a);
+  lockSave(a); try{localStorage.setItem(TRUST_KEY,'1');}catch(e){}
   render();
   if(typeof cloudOn==='function' && cloudOn()){ pullState().then(function(ok){ if(ok) render(); }); }
   toast('اتقفل بكودك ✅');
@@ -3140,7 +3163,7 @@ ACTIONS['lock-try']=function(){
   if(!v){ ui.lockErr='اكتب الكود'; render(); return; }
   if(!lockVerify(v)){ ui.lockErr='الكود غلط'; render(); return; }
   ui.lockErr='';
-  lockUnlock();
+  lockUnlock(!!(document.getElementById('lk-remember')&&document.getElementById('lk-remember').checked));
   render();
   if(typeof cloudOn==='function' && cloudOn()){ pullState().then(function(ok){ if(ok) render(); }); }
 };
@@ -3168,6 +3191,7 @@ ACTIONS['lock-recover-do']=function(){
   });
 };
 ACTIONS['lock-now']=function(){
+  try{localStorage.removeItem(TRUST_KEY);}catch(e){}
   try{ sessionStorage.removeItem(SESS_KEY); }catch(e){}
   ui.lockErr=''; ui.lockMode='';
   location.hash='#/home';
@@ -3381,6 +3405,8 @@ var CUSTOM_DEFS = [
   { k:'welcome',  ar:'اختاري الخدمة والوقت اللي يناسبك', en:'Pick the service and the time that suits you', labelAr:'جملة الترحيب في صفحة الحجز', labelEn:'Welcome line on the booking page' },
   { k:'bookNote', ar:'هنأكدلك الموعد على واتساب في أسرع وقت.', en:'We will confirm your appointment on WhatsApp shortly.', labelAr:'ملاحظة صفحة الحجز', labelEn:'Booking page note' },
   { k:'invFooter',ar:'شكراً لزيارتك 💕', en:'Thank you for visiting 💕', labelAr:'آخر سطر في الفاتورة', labelEn:'Invoice footer' },
+  { k:'invTitle', ar:'فاتورة رقم', en:'Invoice', labelAr:'عنوان الفاتورة', labelEn:'Invoice title' },
+  { k:'invNote', ar:'تفاصيل زيارتك وخدماتك', en:'Your visit and service details', labelAr:'سطر تحت عنوان الفاتورة', labelEn:'Line under invoice title' },
   { k:'reminder', ar:'فاكرة موعدك؟ لو محتاجة تغيّري الموعد، كلميني.', en:'Reminder of your appointment. If you need to change it, just call me.', labelAr:'نص رسالة التذكير', labelEn:'Reminder message' },
   { k:'birthday', ar:'كل سنة وانتي طيبة 🎂 عندك خصم عيد ميلادك معانا الشهر ده.', en:'Happy birthday 🎂 You have a birthday discount with us this month.', labelAr:'نص رسالة عيد الميلاد', labelEn:'Birthday message' },
   { k:'offer',    ar:'عرض خاص ليكي من الصالون 💕', en:'A special offer for you from the salon 💕', labelAr:'نص رسالة العرض', labelEn:'Offer message' },
@@ -3449,6 +3475,7 @@ Object.keys(I18N_EXTRA8).forEach(function(k){ if(!I18N_EN[k]) I18N_EN[k]=I18N_EX
 Object.keys(I18N_EXTRA9).forEach(function(k){ if(!I18N_EN[k]) I18N_EN[k]=I18N_EXTRA9[k]; });
 Object.keys(I18N_EXTRA10).forEach(function(k){ if(!I18N_EN[k]) I18N_EN[k]=I18N_EXTRA10[k]; });
 Object.keys(I18N_EXTRA11).forEach(function(k){ I18N_EN[k]=I18N_EXTRA11[k]; });
+Object.assign(I18N_EN,{'دوّري بالاسم أو الموبايل أو كود العميلة':'Search by name, phone, or customer ID','دوّري برقم الفاتورة أو الاسم أو كود العميلة':'Search by invoice, name, or customer ID','كود العميلة':'Customer ID','افتكر الجهاز ده وماتطلبش الكود تاني':'Remember this device and skip the code next time'});
 ['س','ص','م','د','و','أو'].forEach(function(k){ delete I18N_EN[k]; });
 var I18N_PHRASES = null;
 function i18nPhrases(){
@@ -3996,6 +4023,14 @@ function rand_(n) {
   for (var i = 0; i < n; i++) s += a.charAt(Math.floor(Math.random() * a.length));
   return s;
 }
+function customerCode_(c){
+  if(c&&c.userId)return String(c.userId);
+  return 'MZ-'+String(c&&c.id||'unknown').replace(/[^a-z0-9]/gi,'').slice(-8).toUpperCase();
+}
+function newCustomerCode_(customers){
+  var used={};(customers||[]).forEach(function(c){if(c)used[customerCode_(c).toUpperCase()]=1;});
+  var code='';do{code='MZ-'+rand_(6).toUpperCase();}while(used[code]);return code;
+}
 
 /* كلمة السر بتتخزن مشفّرة (SHA-256 مع ملح، مكرّرة) — مفيش باسورد نص صريح في الشيت */
 function hashPass_(pass, salt) {
@@ -4260,7 +4295,7 @@ function book_(body){
     bookings.push(booking);writeType_('bookings',bookings);
   }finally{lock.releaseLock();}
   if(hit){if(body.birthday&&!hit.birthday)hit.birthday=String(body.birthday);if(body.email&&!hit.email)hit.email=String(body.email);if(!hit.name)hit.name=name;}
-  else{hit={id:'cu-'+id,name:name,phone:phone,email:String(body.email||''),birthday:String(body.birthday||''),notes:'',points:0,visits:0,claimed:{},createdAt:Date.now()};customers.push(hit);booking.customerId=hit.id;writeType_('bookings',bookings);}
+  else{hit={id:'cu-'+id,userId:newCustomerCode_(customers),name:name,phone:phone,email:String(body.email||''),birthday:String(body.birthday||''),notes:'',points:0,visits:0,claimed:{},createdAt:Date.now()};customers.push(hit);booking.customerId=hit.id;writeType_('bookings',bookings);}
   if(!hit.passHash){tempPass=String(Math.floor(100000+Math.random()*900000));setPass_(hit,tempPass);hit.mustChangePass=true;}
   writeType_('customers',customers);
   var notify={email:false,telegram:false,errors:[]};try{notify=notify_(booking,readKV_('settings'));}catch(e){notify.errors.push(String(e));}
@@ -4420,7 +4455,7 @@ function profileOf_(c) {
       ln: st.lang || 'ar', wl: lg.welcome || '', bn: lg.bookNote || ''
     },
     p: {
-      name: c.name,
+      name: c.name, userId: customerCode_(c),
       phone: c.phone || '', email: c.email || '', mustChangePass: !!c.mustChangePass,
       since: c.createdAt ? Utilities.formatDate(new Date(Number(c.createdAt)), tz_(), 'yyyy-MM-dd') : '',
       birthday: c.birthday || '', visits: visits, points: points, rewards: rewards, offers: offers, upcoming:upcoming, history: history.slice(0, 20)
@@ -4519,7 +4554,8 @@ function installDailyTrigger() {
   ScriptApp.newTrigger('dailyJob').timeBased().atHour(9).everyDays(1).create();
   return 'تم تفعيل الإيميل اليومي الساعة ٩ صباحًا';
 }
-
 </script>
 </body>
 </html>
+
+
