@@ -3,30 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#a8546f">
+<meta name="theme-color" content="#0b0a08">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="صالون">
 <title>MZ Beauty Salon</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0a08'/%3E%3Ctext x='32' y='43' font-size='25' font-family='Georgia' font-weight='bold' text-anchor='middle' fill='%23e4bd70'%3EMZ%3C/text%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#f8f3f1; --card:#ffffff; --ink:#2b2126; --muted:#8a7a80; --line:#eee2dd;
-  --rose:#a8546f; --rose2:#c97e95; --rosesoft:#f9e8ed; --gold:#c1934f;
+  --bg:#0b0a08; --card:#171512; --ink:#f7efdf; --muted:#b9ad96; --line:#3c3428;
+  --rose:#c9a45f; --rose2:#e4bd70; --rosesoft:#2b2418; --gold:#d6ad62; --lux-gold:#d6ad62;
   --green:#2f7d5d; --greensoft:#e3f2ea; --amber:#a9721c; --ambersoft:#fbf0dc;
   --red:#b83b34; --redsoft:#fbe6e4; --blue:#3a6ea5; --bluesoft:#e6eefa;
-  --r:18px; --shadow:0 1px 2px rgba(43,33,38,.05), 0 10px 24px -18px rgba(43,33,38,.45);
+  --r:18px; --shadow:0 12px 32px rgba(0,0,0,.28),0 0 0 1px rgba(214,173,98,.035);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Geeza Pro","Segoe UI",Tahoma,system-ui,sans-serif;
-  background-color:#faf5f2;
-  background-image:radial-gradient(circle at 8% 13%,rgba(168,84,111,.24) 0 2px,transparent 3px),radial-gradient(circle at 8% 13%,transparent 0 7.6rem,rgba(168,84,111,.17) 7.7rem 7.86rem,transparent 7.96rem),radial-gradient(circle at 93% 38%,rgba(193,147,79,.26) 0 2px,transparent 3px),radial-gradient(circle at 93% 38%,transparent 0 9rem,rgba(193,147,79,.18) 9.1rem 9.26rem,transparent 9.36rem),radial-gradient(ellipse 38rem 26rem at 2% 4%,rgba(168,84,111,.14),transparent 72%),radial-gradient(ellipse 34rem 27rem at 100% 54%,rgba(193,147,79,.13),transparent 74%),linear-gradient(145deg,#fcf8f6 0%,#f8f3f1 52%,#f4ece8 100%);
+  background-color:#0b0a08;
+  background-image:radial-gradient(circle at 8% 13%,rgba(214,173,98,.5) 0 1.5px,transparent 3px),radial-gradient(circle at 8% 13%,transparent 0 7.6rem,rgba(214,173,98,.12) 7.7rem 7.84rem,transparent 7.96rem),radial-gradient(circle at 93% 38%,rgba(214,173,98,.38) 0 1.5px,transparent 3px),radial-gradient(circle at 93% 38%,transparent 0 9rem,rgba(214,173,98,.11) 9.1rem 9.24rem,transparent 9.36rem),radial-gradient(ellipse 38rem 26rem at 2% 4%,rgba(214,173,98,.10),transparent 72%),radial-gradient(ellipse 34rem 27rem at 100% 54%,rgba(214,173,98,.09),transparent 74%),linear-gradient(145deg,#100f0c 0%,#0b0a08 54%,#14110c 100%);
   background-attachment:fixed; color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.5;
 }
 body.client-page{
   min-height:100vh;
-  background-image:radial-gradient(circle at 8% 13%,rgba(168,84,111,.24) 0 2px,transparent 3px),radial-gradient(circle at 8% 13%,transparent 0 7.6rem,rgba(168,84,111,.18) 7.7rem 7.86rem,transparent 7.96rem),radial-gradient(circle at 93% 38%,rgba(193,147,79,.26) 0 2px,transparent 3px),radial-gradient(circle at 93% 38%,transparent 0 9rem,rgba(193,147,79,.19) 9.1rem 9.26rem,transparent 9.36rem),radial-gradient(ellipse 58rem 36rem at 50% -8%,rgba(168,84,111,.15),transparent 72%),radial-gradient(ellipse 46rem 34rem at 100% 57%,rgba(193,147,79,.14),transparent 74%),linear-gradient(180deg,#fcf8f5 0%,#f8f3f1 54%,#fbf7f4 100%);
+  background-image:radial-gradient(circle at 8% 13%,rgba(214,173,98,.42) 0 1.5px,transparent 3px),radial-gradient(circle at 8% 13%,transparent 0 7.6rem,rgba(214,173,98,.12) 7.7rem 7.86rem,transparent 7.96rem),radial-gradient(circle at 93% 38%,rgba(214,173,98,.30) 0 1.5px,transparent 3px),radial-gradient(circle at 93% 38%,transparent 0 9rem,rgba(214,173,98,.12) 9.1rem 9.26rem,transparent 9.36rem),radial-gradient(ellipse 58rem 36rem at 50% -8%,rgba(214,173,98,.11),transparent 72%),radial-gradient(ellipse 46rem 34rem at 100% 57%,rgba(214,173,98,.10),transparent 74%),linear-gradient(180deg,#12100c 0%,#0b0a08 54%,#100e0b 100%);
   background-attachment:fixed;
 }
 h1,h2,h3,h4,p{margin:0}
@@ -37,29 +37,35 @@ main{max-width:780px;margin:0 auto;padding:0 14px 108px}
 .wrap{max-width:780px;margin:0 auto;padding:0 14px}
 
 /* top bar */
-#topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.bar{max-width:780px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
-.bar .logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--rose),var(--rose2));color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;flex:0 0 auto}
-.bar .t1{font-weight:800;font-size:16px;line-height:1.2}
-.bar .t2{font-size:12px;color:var(--muted)}
-.bar .sp{flex:1}
-.icon-btn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer}
+#topbar{position:sticky;top:0;z-index:40;background:rgba(12,11,9,.93);backdrop-filter:blur(14px);border-bottom:1px solid rgba(214,173,98,.34)}
+.bar{max-width:780px;min-height:100px;margin:0 auto;padding:8px 14px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.bar .logo{width:64px;height:64px;border-radius:50%;border:1px solid var(--lux-gold);background:#090807;color:var(--lux-gold);display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 0 24px rgba(214,173,98,.15);animation:mz-logo-glow 4s ease-in-out infinite}
+.bar .t1{font-weight:900;font-size:18px;line-height:1.2;color:#f7efdf;text-align:center;letter-spacing:.4px}
+.bar .t2{font-size:11px;color:#c7b991;text-align:center}
+.bar-brand{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.bar .bar-menu{grid-column:1;grid-row:1;justify-self:start}
+.bar .bar-side{grid-column:3;grid-row:1}
+.icon-btn{width:42px;height:42px;border-radius:14px;border:1px solid rgba(214,173,98,.42);background:#171512;color:#f3dfae;display:inline-flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.icon-btn:hover{transform:translateY(-2px);box-shadow:0 5px 18px rgba(214,173,98,.15)}
 
 /* bottom nav */
-#nav{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(12,11,9,.96);backdrop-filter:blur(14px);border-top:1px solid rgba(214,173,98,.28);padding-bottom:env(safe-area-inset-bottom)}
 .nav-in{max-width:780px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 .nav-in button{background:none;border:0;padding:8px 2px 9px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);cursor:pointer;font-weight:600}
 .nav-in button .ic{font-size:19px;line-height:1.2;filter:grayscale(.35);opacity:.85}
-.nav-in button.on{color:var(--rose)}
+.nav-in button.on{color:var(--lux-gold)}
 .nav-in button.on .ic{filter:none;opacity:1}
 
 /* primitives */
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;margin:12px 0}
+.card{background:linear-gradient(145deg,rgba(27,25,21,.98),rgba(19,18,15,.98));border:1px solid rgba(214,173,98,.18);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;margin:12px 0;transition:border-color .22s,box-shadow .22s,transform .22s}
+.card[style*="#fff9e9"]{background:linear-gradient(145deg,#302716,#211b11)!important;border-color:#8b713e!important;color:#f3dfae!important}
+.card[style*="#fdf1f2"]{background:#2b1715!important;border-color:#713b34!important;color:#f4d5d0!important}
+@media(hover:hover){.card:hover{border-color:rgba(214,173,98,.38);box-shadow:0 16px 38px rgba(0,0,0,.32),0 0 18px rgba(214,173,98,.055);transform:translateY(-1px)}}
 @keyframes salon-card-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 .card{animation:salon-card-in .22s ease-out both}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
 .card.tight{padding:11px 13px}
-.sec-title{display:flex;align-items:center;gap:8px;margin:18px 2px 4px;font-size:14px;font-weight:800;color:#5c4a51}
+.sec-title{display:flex;align-items:center;gap:8px;margin:18px 2px 4px;font-size:14px;font-weight:800;color:#e4bd70}
 .sec-title .sp{flex:1}
 .sec-title a,.sec-title button{font-size:12.5px;font-weight:700;background:none;border:0;color:var(--rose);cursor:pointer;padding:0}
 .muted{color:var(--muted)}
@@ -72,10 +78,11 @@ main{max-width:780px;margin:0 auto;padding:0 14px 108px}
 .row.wrap{flex-wrap:wrap}
 .row.top{align-items:flex-start}
 .sp{flex:1}
-.btn{white-space:normal;overflow-wrap:anywhere;line-height:1.3;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:11px 14px;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;transition:transform .06s}
+.btn{white-space:normal;overflow-wrap:anywhere;line-height:1.3;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid rgba(214,173,98,.24);background:#211e18;color:#f7efdf;padding:11px 14px;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;transition:transform .18s,box-shadow .18s,background .18s}
 .btn:active{transform:scale(.98)}
-.btn-primary{background:var(--rose);border-color:var(--rose);color:#fff}
-.btn-soft{background:var(--rosesoft);border-color:#f2d4dd;color:#8d3f57}
+.btn-primary{background:linear-gradient(135deg,#bd9550,#e2bf73);border-color:#e4c477;color:#17120a;box-shadow:0 6px 18px rgba(214,173,98,.18)}
+.btn-primary:hover{box-shadow:0 8px 22px rgba(214,173,98,.28);filter:brightness(1.05)}
+.btn-soft{background:#2d2619;border-color:rgba(214,173,98,.28);color:#e6cb87}
 .btn-green{background:var(--green);border-color:var(--green);color:#fff}
 .btn-wa{background:#25d366;border-color:#1eb457;color:#08331c}
 .btn-danger{background:var(--redsoft);border-color:#f3cdc9;color:var(--red)}
@@ -84,29 +91,29 @@ main{max-width:780px;margin:0 auto;padding:0 14px 108px}
 .btn:disabled{opacity:.5;cursor:default}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:0 0 auto;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:700;color:#6b585f;cursor:pointer;white-space:nowrap}
-.chip.on{background:var(--rose);border-color:var(--rose);color:#fff}
-.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:800;background:#f2ecea;color:#6b585f;white-space:nowrap}
+.chip{flex:0 0 auto;padding:8px 13px;border-radius:999px;border:1px solid rgba(214,173,98,.24);background:#191713;font-size:13px;font-weight:700;color:#d1c4a7;cursor:pointer;white-space:nowrap}
+.chip.on{background:linear-gradient(135deg,#bd9550,#e2bf73);border-color:#e4c477;color:#17120a}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:800;background:#2b261c;color:#e6cb87;white-space:nowrap}
 .badge.green{background:var(--greensoft);color:var(--green)}
 .badge.amber{background:var(--ambersoft);color:var(--amber)}
 .badge.red{background:var(--redsoft);color:var(--red)}
 .badge.blue{background:var(--bluesoft);color:var(--blue)}
-.badge.rose{background:var(--rosesoft);color:#8d3f57}
+.badge.rose{background:#302817;color:#e6cb87}
 .field{display:block;margin:10px 0}
 .field>span{display:block;font-size:12.5px;color:var(--muted);margin:0 auto 10px;font-weight:700}
-.input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font-size:15px;outline:none}
-.input:focus,select:focus,textarea:focus{border-color:var(--rose2);box-shadow:0 0 0 3px rgba(201,126,149,.15)}
+.input,select,textarea{width:100%;padding:11px 12px;border:1px solid #4a4030;border-radius:12px;background:#211e18;color:var(--ink);font-size:15px;outline:none}
+.input:focus,select:focus,textarea:focus{border-color:#d6ad62;box-shadow:0 0 0 3px rgba(214,173,98,.15)}
 textarea{min-height:74px;resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
-.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow)}
+.stat{background:#191713;border:1px solid rgba(214,173,98,.2);border-radius:16px;padding:12px;box-shadow:var(--shadow)}
 .stat .k{font-size:11.5px;color:var(--muted);font-weight:700}
 .stat .v{font-size:20px;font-weight:900;margin-top:2px;letter-spacing:-.3px}
 .stat .v.sm{font-size:16px}
 .item{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
-.item .av{width:40px;height:40px;border-radius:50%;background:var(--rosesoft);color:#8d3f57;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;flex:0 0 auto}
+.item .av{width:40px;height:40px;border-radius:50%;background:#302817;color:#e6cb87;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;flex:0 0 auto}
 .item .n{font-weight:800;font-size:14.5px}
 .item .m{font-size:12.5px;color:var(--muted);margin-top:1px}
 .item .end{text-align:left;flex:0 0 auto}
@@ -124,26 +131,26 @@ textarea{min-height:74px;resize:vertical}
 
 /* sheet */
 .sheet-bg{position:fixed;inset:0;background:rgba(32,20,26,.42);z-index:70;overflow:auto}
-.sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;background:#fff;max-width:600px;border-radius:22px 22px 0 0;max-height:92vh;overflow:auto;padding:14px 16px calc(18px + env(safe-area-inset-bottom));animation:up .2s ease}
+.sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;background:#171512;border:1px solid rgba(214,173,98,.25);max-width:600px;border-radius:22px 22px 0 0;max-height:92vh;overflow:auto;padding:14px 16px calc(18px + env(safe-area-inset-bottom));animation:up .2s ease}
 @keyframes up{from{transform:translateY(28px);opacity:.6}to{transform:none;opacity:1}}
 .sheet-head{display:flex;align-items:center;gap:10px;margin:0 auto 10px}
 .sheet-head b{font-size:16px}
-.sheet-foot{margin-top:14px;display:flex;gap:8px;position:sticky;bottom:0;background:#fff;padding:10px 0 2px;box-shadow:0 -8px 12px -10px rgba(43,33,38,.25)}
+.sheet-foot{margin-top:14px;display:flex;gap:8px;position:sticky;bottom:0;background:#171512;padding:10px 0 2px;box-shadow:0 -8px 12px -10px rgba(0,0,0,.65)}
 .sheet-foot .btn{flex:1}
 #toast{position:fixed;left:0;right:0;bottom:96px;z-index:90;display:flex;justify-content:center;pointer-events:none}
 #toast .t{background:#2b2126;color:#fff;padding:10px 16px;border-radius:999px;font-size:13.5px;font-weight:700;opacity:0;transform:translateY(8px);transition:.2s}
 #toast .t.on{opacity:1;transform:none}
 
 /* booking page (customer facing) */
-.book-top{text-align:center;background:linear-gradient(140deg,var(--rose),var(--rose2));color:#fff;padding:calc(22px + env(safe-area-inset-top)) 18px 26px;border-radius:0 0 26px 26px;margin:0 -14px 8px}
+.book-top{text-align:center;background:radial-gradient(ellipse at 50% -20%,#352a18 0%,#15120d 56%,#090807 100%);color:#f5e6bf;padding:calc(24px + env(safe-area-inset-top)) 18px 28px;border-radius:0 0 30px 30px;margin:0 -14px 8px;border-bottom:1px solid rgba(214,173,98,.52);box-shadow:0 12px 30px rgba(0,0,0,.22)}
 .book-top h1{font-size:21px;font-weight:900}
 .book-top p{font-size:13px;opacity:.9;margin-top:4px}
-.svc-pick{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;margin:8px 0;background:#fff;cursor:pointer}
-.svc-pick.on{border-color:var(--rose);background:var(--rosesoft)}
+.svc-pick{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;margin:8px 0;background:#191713;cursor:pointer}
+.svc-pick.on{border-color:var(--lux-gold);background:#2b2418}
 .svc-pick .ck{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;flex:0 0 auto}
 .svc-pick.on .ck{background:var(--rose);border-color:var(--rose)}
 .slot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.slot{padding:11px 4px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:800;font-size:13.5px;text-align:center;cursor:pointer;direction:ltr}
+.slot{padding:11px 4px;border:1px solid var(--line);border-radius:12px;background:#191713;font-weight:800;font-size:13.5px;text-align:center;cursor:pointer;direction:ltr}
 .slot.on{background:var(--rose);border-color:var(--rose);color:#fff}
 .slot.off{opacity:.58;cursor:default}.slot-left{display:block;margin-top:3px;font-size:10px;line-height:1.1;font-weight:650;color:var(--muted);text-decoration:none}.slot.on .slot-left{color:rgba(255,255,255,.84)}
 .stars{display:flex;gap:8px;justify-content:center;font-size:34px;margin:10px 0;cursor:pointer}
@@ -152,23 +159,28 @@ textarea{min-height:74px;resize:vertical}
 
 /* MZ Beauty Salon public page */
 .site-shell{--site-gold:#d6ad62;max-width:920px;margin:0 auto;padding:12px 14px 38px;color:#f7efdf}
-.site-hero{position:relative;overflow:hidden;text-align:center;padding:34px 22px 30px;border:1px solid var(--site-gold);border-radius:24px;background:radial-gradient(ellipse at top,#32271a 0%,#100e0b 47%,#080807 100%);box-shadow:0 16px 42px rgba(25,16,7,.22)}
-.site-hero:before{content:'';position:absolute;inset:8px;border:1px solid rgba(214,173,98,.18);border-radius:18px;pointer-events:none}
-.site-logo{width:142px;height:142px;object-fit:cover;border-radius:50%;border:1px solid var(--site-gold);box-shadow:0 6px 28px rgba(214,173,98,.16)}
+.site-hero{position:relative;overflow:hidden;text-align:center;padding:38px 22px 34px;border:1px solid var(--site-gold);border-radius:26px;background:radial-gradient(ellipse at top,#382c1a 0%,#15120d 47%,#080807 100%);box-shadow:0 20px 55px rgba(0,0,0,.42),0 0 26px rgba(214,173,98,.08);animation:salon-card-in .45s ease-out both}
+.site-hero:before{content:'';position:absolute;inset:8px;border:1px solid rgba(214,173,98,.22);border-radius:20px;pointer-events:none}
+.site-hero:after{content:'';position:absolute;top:-50%;bottom:-50%;left:-45%;width:28%;transform:rotate(18deg);background:linear-gradient(90deg,transparent,rgba(255,235,184,.09),transparent);animation:mz-sheen 8s ease-in-out infinite;pointer-events:none}
+.site-logo{width:176px;height:176px;object-fit:cover;border-radius:50%;border:2px solid var(--site-gold);box-shadow:0 0 0 6px rgba(214,173,98,.06),0 8px 36px rgba(214,173,98,.22);animation:mz-logo-glow 4s ease-in-out infinite}
 .site-brand{margin-top:14px;font:700 15px Georgia,serif;letter-spacing:3px;color:var(--site-gold)}
 .site-hero h1{margin-top:7px;color:#fff7e8;font-size:28px;font-weight:900}
 .site-hero p{margin:8px 0 18px;color:#e6d6b5;font-size:15px}
 .site-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
 .site-btn{border:1px solid var(--site-gold);border-radius:14px;padding:12px 20px;font-weight:900;background:var(--site-gold);color:#17120a;box-shadow:0 5px 16px rgba(214,173,98,.18)}
 .site-btn.ghost{background:transparent;color:var(--site-gold)}
-.site-section{margin:22px 0 8px;color:#211912;font-size:20px;font-weight:900}
+.site-section{margin:22px 0 8px;color:#e4bd70;font-size:20px;font-weight:900}
 .site-services{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
-.site-service{background:#fffdf9;border:1px solid #e8dcc4;border-radius:16px;padding:14px;color:#282019}
-.site-service strong{display:block;font-size:15px}.site-service span{display:block;margin-top:5px;color:#82663a;font-size:13px}
-.site-info{background:#15120e;border:1px solid rgba(214,173,98,.45);border-radius:18px;padding:16px;color:#f7efdf}
+.site-service{background:linear-gradient(145deg,#1a1814,#11100d);border:1px solid rgba(214,173,98,.3);border-radius:16px;padding:14px;color:#f7efdf;box-shadow:0 9px 22px rgba(0,0,0,.18);transition:transform .2s,border-color .2s}
+.site-service:hover{transform:translateY(-3px);border-color:var(--site-gold)}
+.site-service strong{display:block;font-size:15px}.site-service span{display:block;margin-top:5px;color:#c8ad75;font-size:13px}
+.site-info{background:linear-gradient(145deg,#171512,#100f0c);border:1px solid rgba(214,173,98,.45);border-radius:18px;padding:16px;color:#f7efdf;box-shadow:0 12px 30px rgba(0,0,0,.24)}
 .site-info .kv{border-bottom:1px solid rgba(214,173,98,.14)}
-.site-foot{text-align:center;padding:16px 0 4px;color:#786b58;font-size:12px}
-@media(max-width:520px){.site-hero{padding:28px 16px}.site-logo{width:124px;height:124px}.site-hero h1{font-size:24px}.site-section{font-size:18px}}
+.site-foot{text-align:center;padding:16px 0 4px;color:#b8a474;font-size:12px}
+@keyframes mz-logo-glow{0%,100%{box-shadow:0 0 0 5px rgba(214,173,98,.045),0 7px 26px rgba(214,173,98,.15)}50%{box-shadow:0 0 0 8px rgba(214,173,98,.08),0 8px 36px rgba(214,173,98,.25)}}
+@keyframes mz-sheen{0%,12%{left:-45%;opacity:0}28%{opacity:1}60%,100%{left:125%;opacity:0}}
+@media(max-width:520px){.bar{min-height:92px}.bar .logo{width:58px;height:58px}.site-hero{padding:30px 16px}.site-logo{width:152px;height:152px}.site-hero h1{font-size:24px}.site-section{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.site-hero:after,.site-logo,.bar .logo{animation:none!important}}
 
 /* print */
 @media print{
@@ -495,11 +507,11 @@ function offerText(o){
 function topbar(){
   var s=DB.settings;
   return '<div class="bar">'+
-    '<div class="logo">'+(typeof logoHTML==='function'?logoHTML(24):'✿')+'</div>'+
+    '<button class="icon-btn bar-menu" data-act="go" data-to="#/more" title="المزيد">☰</button>'+
+    '<div class="bar-brand"><div class="logo">'+(typeof logoHTML==='function'?logoHTML(54):'✿')+'</div>'+ 
     '<div><div class="t1">'+esc(s.salonName||'MZ Beauty Salon')+'</div>'+
-    '<div class="t2">'+esc(fmtDate(today()))+(typeof cloudBadge==='function'?cloudBadge():'')+'</div></div>'+
-    '<div class="sp"></div>'+
-    '<button class="icon-btn" data-act="go" data-to="#/more" title="المزيد">☰</button>'+
+    '<div class="t2">'+esc(fmtDate(today()))+(typeof cloudBadge==='function'?cloudBadge():'')+'</div></div></div>'+
+    '<div class="bar-side"></div>'+
   '</div>';
 }
 var TABS=[
@@ -2890,7 +2902,7 @@ function viewMePage(){
   if(bs.br) applyBrandColor(bs.br);
   var salonName = (ui.me && ui.me.salon && ui.me.salon.n) || bs.n || s.salonName || 'الصالون';
   var lgSrc = (ui.me && ui.me.salon && ui.me.salon.lg) ? ui.me.salon.lg : (bs.lg || '');
-  var head = '<div class="book-top">'+(lgSrc?'<div style="margin:0 auto 10px"><img src="'+lgSrc+'" alt="" style="width:76px;height:76px;border-radius:20px;object-fit:cover"></div>':(typeof logoHTML==='function'?'<div style="margin:0 auto 10px">'+logoHTML(76)+'</div>':''))+'<h1>'+esc(salonName)+'</h1><p>ملفك الشخصي</p></div>';
+  var head = '<div class="book-top">'+(lgSrc?'<div style="margin:0 auto 12px"><img src="'+lgSrc+'" alt="" style="width:104px;height:104px;border-radius:50%;object-fit:cover;border:2px solid #d6ad62;box-shadow:0 0 26px rgba(214,173,98,.24)"></div>':(typeof logoHTML==='function'?'<div style="margin:0 auto 12px">'+logoHTML(104)+'</div>':''))+'<h1>'+esc(salonName)+'</h1><p>ملفك الشخصي</p></div>';
   head += clientLangButton();
   var url = url0;
   if(!url){
@@ -3104,7 +3116,7 @@ function lockClear(){ try{ localStorage.removeItem(LOCK_KEY);localStorage.remove
 /* ---------- screens ---------- */
 function lockShell(title, sub, inner){
   return '<div class="book-top" style="background:linear-gradient(160deg,var(--rose2),#5d2733)">'+
-    (typeof logoHTML==='function'?'<div style="margin:0 auto 10px">'+logoHTML(76)+'</div>':'')+
+    (typeof logoHTML==='function'?'<div style="margin:0 auto 10px">'+logoHTML(96)+'</div>':'')+
     '<h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p></div>'+
     '<div style="padding:16px">'+inner+'</div>';
 }
@@ -3200,7 +3212,7 @@ ACTIONS['lock-now']=function(){
 };
 
 /* ================= التخصيص: لوجو + لون + نصوص + لغة ================= */
-var DEFAULT_BRAND = '#a8546f';
+var DEFAULT_BRAND = '#d6ad62';
 
 var I18N_EXTRA10 = {"لينك": "link", "🎂 أعياد الميلاد": "🎂 Birthdays", "تذكير": "Remind", "نسخ نص التذكير للكل": "Copy the reminder text for everyone"};
 var I18N_EXTRA11 = {"كل ميعاد يستقبل لحد ٣ عميلات، وهيظهرلك الأماكن المتبقية قبل الحجز.":"Each time slot allows up to 3 customers; remaining spaces appear before booking.","لو الموعد اللي انتي عايزاه مش متاح هنكلمك نأكده معاكي.":"If your preferred time is unavailable, we’ll contact you to confirm another option.","٥ جلسات بسعر ٤ = سعر ٤ جلسات من الخدمة.":"5 sessions for the price of 4.","٥ جلسات بسعر ٤.":"5 sessions for the price of 4.","اعملي فاتورة بالباقة":"Create an invoice for this package","الباسورد المؤقت لحسابك":"Temporary password for your account","بعد أول حجز، هيظهرلك باسورد مؤقت خاص بيكي. احفظيه، ادخلي بيه على ملفك، وبعدها غيّريه من إعدادات حسابك.":"After your first booking, a unique temporary password will appear on screen. Save it, sign in, and change it from your account settings.","احفظيه عشان تدخلي حسابك، وبعدها غيّريه من إعدادات الحساب لحماية بياناتك.":"Save it to sign in, then change it from your account settings to protect your details.","إنتي لسه بتستخدمي باسورد مؤقت. غيّريه من إعدادات الحساب لحماية ملفك.":"You are using a temporary password. Change it in account settings to protect your profile.","كل جلسة":"each session","الجلسات":"sessions","جلسات":"sessions","بسعر":"for the price of","الباقة":"package","اعملي":"Create","رقم الموبايل (واتساب)":"Mobile (WhatsApp)","باقة جديدة":"New package","عدد الجلسات":"Number of sessions","حفظ الباقة":"Save package","هنأكدلك الموعد على واتساب في أسرع وقت.":"We will confirm your appointment on WhatsApp shortly.","بعتي الرسالة على واتساب وهنأكدلك الموعد في أسرع وقت.":"Send the message on WhatsApp; we will confirm your appointment shortly.","بعد أول حجز ناجح هيظهرلك باسورد مؤقت خاص بيكي.":"After your first successful booking, a unique temporary password will appear for your account.","بعد تأكيد رقمك، الصالون هيبعتلك باسورد مؤقت للدخول على ملفك.":"After confirming your number, the salon will provide a temporary password for your profile.","لسه مفيش باسورد للعميلة دي.":"This customer does not have a password yet.","اعمل باسورد جديد":"Create a new password","باسورد جديد لـ":"New password for","ابعتيها للعميلة، وتدخل من لينك الصالون ← «ملفي» ← رقمها والباسورد ده. تقدر تغيّره تاني في أي وقت من هنا.":"Send it to the customer. She can sign in from the salon link under “My profile” using her phone and this password, then change it in account settings.","ادخلي على ملفي":"Sign in to my profile","حسابك":"your account","حماية بياناتك":"protect your details"};
@@ -3456,6 +3468,10 @@ function applyBrandColor(c){
   }catch(e){}
 }
 function applyTheme(){
+  var themeSettings=DB.settings||{};
+  if(typeof isPublicRoute!=='function'||!isPublicRoute()){
+    if(!themeSettings._mzLuxuryGoldV1){themeSettings.brand=DEFAULT_BRAND;themeSettings._mzLuxuryGoldV1=true;DB.settings=themeSettings;save();}
+  }
   var c=brandColor();
   applyBrandColor(c);
   try{
@@ -3695,7 +3711,7 @@ function viewBookPage(){
   var selIds=Object.keys(sel).filter(function(k){ return sel[k]; });
 
   var logoSrc = p.lg || (typeof (DB.settings||{}).logo==='string' ? DB.settings.logo : '');
-  var h='<div class="book-top">'+(logoSrc?'<div style="margin:0 auto 10px"><img src="'+logoSrc+'" alt="" style="width:76px;height:76px;border-radius:20px;object-fit:cover"></div>':(typeof logoHTML==='function'?'<div style="margin:0 auto 10px">'+logoHTML(76)+'</div>':''))+
+  var h='<div class="book-top">'+(logoSrc?'<div style="margin:0 auto 12px"><img src="'+logoSrc+'" alt="" style="width:104px;height:104px;border-radius:50%;object-fit:cover;border:2px solid #d6ad62;box-shadow:0 0 26px rgba(214,173,98,.24)"></div>':(typeof logoHTML==='function'?'<div style="margin:0 auto 12px">'+logoHTML(104)+'</div>':''))+
     '<h1>'+esc(p.n||'احجزي عندنا')+'</h1>'+
     '<p>'+esc(p.a||p.wl||((typeof customText==='function')?customText('welcome'):'اختاري الخدمة والوقت اللي يناسبك'))+'</p></div>';
   h += clientLangButton();
