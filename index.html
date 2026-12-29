@@ -47,6 +47,29 @@ body.client-page.client-day .booking-review-summary .kv .k{color:#79694f!importa
 body.client-page.client-day .booking-review-summary .kv.total{color:#79551b!important}
 body.client-page.client-day .book-category-btn{background:linear-gradient(135deg,#fff,#f7f0e5);color:#30271f;border-color:#e1d3bd}
 body.client-page.client-day .book-category-btn.on{background:linear-gradient(135deg,#f3e5ca,#ead8b5);border-color:#c9a45f}
+body.client-page.client-day .stat{background:linear-gradient(145deg,#fff,#f8f4ed);border-color:#e1d3bd;color:#30271f;box-shadow:0 8px 20px rgba(68,49,27,.08)}
+body.client-page.client-day .stat .k{color:#766a5e!important}
+body.client-page.client-day .stat .v{color:#30271f!important}
+body.client-page.client-day .card[style*="#fff9e9"]{background:#fff7df!important;color:#59451f!important;border-color:#ddc78f!important}
+body.client-page.client-day .card[style*="#fff9e9"] .muted,body.client-page.client-day .card[style*="#fff9e9"] .xs{color:#71603e!important}
+body.client-page.client-day .card[style*="#f1f8f4"]{background:#edf7f0!important;color:#285a42!important;border-color:#c9e2d1!important}
+body.owner-day{background-color:#f7f3ed;background-image:radial-gradient(ellipse 38rem 25rem at 0% 0%,rgba(196,157,87,.10),transparent 72%),radial-gradient(ellipse 35rem 24rem at 100% 45%,rgba(196,157,87,.08),transparent 74%),linear-gradient(145deg,#fffdfa,#f5f0e8 70%,#f1eade);color:#302821}
+body.owner-day #topbar,body.owner-day #nav{background:rgba(255,253,249,.95);border-color:#e2d4bf}
+body.owner-day .bar .t1{color:#302821}body.owner-day .bar .t2{color:#766a5e}
+body.owner-day .icon-btn{background:#fff;color:#4a3820;border-color:#d9c7a4}
+body.owner-day .card,body.owner-day .stat{background:linear-gradient(145deg,#fff,#faf7f2)!important;color:#302821;border-color:#e2d5c2;box-shadow:0 8px 22px rgba(63,47,27,.08)}
+body.owner-day .card .muted,body.owner-day .muted,body.owner-day .item .m,body.owner-day .stat .k{color:#766a5e}
+body.owner-day .sec-title{color:#8a6427}
+body.owner-day .input,body.owner-day input,body.owner-day select,body.owner-day textarea{background:#fff;color:#302821;border-color:#dfd1be}
+body.owner-day .btn:not(.btn-primary):not(.btn-wa):not(.btn-danger){background:#fff;color:#302821;border-color:#dfd1be}
+body.owner-day .chip,body.owner-day .slot{background:#fff;color:#302821;border-color:#dfd1be}
+body.owner-day .chip.on,body.owner-day .slot.on{background:#ead8b5;color:#30271f;border-color:#c9a45f}
+body.owner-day .sheet{background:#fffdfa;color:#302821;border-color:#e2d5c2}
+body.owner-day .sheet-foot{background:#fffdfa}
+body.owner-day .invoice-page{background:#fff!important;color:#302821!important;border-color:#c5a45e!important}
+body.owner-day .invoice-page .kv{color:#302821!important}body.owner-day .invoice-page .kv .k,body.owner-day .invoice-page .muted{color:#766a5e!important}
+body.owner-day .invoice-page .kv.total{background:#f6efe2!important;color:#76571e!important}
+body.owner-day .theme-switch .btn:not(.btn-primary){background:#fff;color:#51432e}
 h1,h2,h3,h4,p{margin:0}
 a{color:var(--rose);text-decoration:none}
 button{font:inherit;color:inherit}
@@ -179,7 +202,9 @@ textarea{min-height:74px;resize:vertical}
 .book-category-btn.on{border-color:#e4bd70;background:linear-gradient(135deg,#342918,#211b11);box-shadow:0 0 0 2px rgba(214,173,98,.08)}
 .book-category-btn .cat-count{font-size:11px;color:var(--muted);font-weight:700}
 .book-category-services{animation:salon-card-in .18s ease-out both}
+.theme-switch{display:flex;justify-content:flex-end;gap:4px;align-items:center}
 @media(max-width:420px){.book-category-list{grid-template-columns:1fr 1fr;gap:7px}.book-category-btn{padding:11px 10px;font-size:13px}}
+@media(max-width:760px){body.client-page{background-attachment:scroll;background-image:radial-gradient(ellipse 28rem 20rem at 100% 35%,rgba(214,173,98,.07),transparent 75%),linear-gradient(180deg,#12100c 0%,#0b0a08 58%,#100e0b 100%)}body.client-page.client-day{background-attachment:scroll;background-image:radial-gradient(ellipse 28rem 20rem at 100% 35%,rgba(169,126,55,.06),transparent 75%),linear-gradient(180deg,#fffdfa 0%,#f8f4ef 58%,#f2ebe2 100%)}body.client-page .card{animation:none!important;transition:none!important}}
 .svc-pick .ck{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;flex:0 0 auto}
 .svc-pick.on .ck{background:var(--rose);border-color:var(--rose)}
 .slot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -593,7 +618,7 @@ function topbar(){
     '<div class="bar-brand"><div class="logo">'+(typeof logoHTML==='function'?logoHTML(54):'✿')+'</div>'+ 
     '<div><div class="t1">'+esc(s.salonName||'MZ Beauty Salon')+'</div>'+
     '<div class="t2">'+esc(fmtDate(today()))+(typeof cloudBadge==='function'?cloudBadge():'')+'</div></div></div>'+
-    '<div class="bar-side"></div>'+
+    '<div class="bar-side">'+ownerThemeButtons()+'</div>'+
   '</div>';
 }
 var TABS=[
@@ -617,7 +642,8 @@ function render(){
 
   var pub = (typeof isPublicRoute==='function') ? isPublicRoute() : false;
   document.body.classList.toggle('client-page', pub);
-  if(pub && typeof applyClientTheme==='function') applyClientTheme();
+  if(pub){document.body.classList.remove('owner-day');if(typeof applyClientTheme==='function') applyClientTheme();}
+  else if(typeof applyOwnerTheme==='function') applyOwnerTheme();
   if(!pub && typeof lockExists==='function'){
     if(!lockExists()){
       top.style.display='none'; navEl.style.display='none';
@@ -3602,6 +3628,9 @@ function clientLangButton(){var next=lang()==='en'?'ar':'en';return '<div class=
 function clientTheme(){try{return localStorage.getItem('salon.client.theme')==='day'?'day':'night';}catch(e){return 'night';}}
 function applyClientTheme(){var day=clientTheme()==='day';document.body.classList.toggle('client-day',day);document.body.classList.toggle('client-night',!day);var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',day?'#f8f4ef':'#0b0a08');}
 function clientThemeButtons(){var en=lang()==='en',cur=clientTheme();return '<div class="row center" style="justify-content:center;gap:6px;margin:7px 0 12px"><button class="btn btn-sm '+(cur==='day'?'btn-primary':'')+'" data-act="client-theme" data-theme="day">☀️ '+(en?'Day':'نهاري')+'</button><button class="btn btn-sm '+(cur==='night'?'btn-primary':'')+'" data-act="client-theme" data-theme="night">🌙 '+(en?'Night':'ليلي')+'</button></div>';}
+function ownerTheme(){try{return localStorage.getItem('salon.owner.theme')==='day'?'day':'night';}catch(e){return 'night';}}
+function applyOwnerTheme(){var day=ownerTheme()==='day';document.body.classList.toggle('owner-day',day);document.body.classList.remove('client-day','client-night');var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',day?'#f7f3ed':'#0b0a08');}
+function ownerThemeButtons(){var cur=ownerTheme();return '<div class="theme-switch"><button class="btn btn-sm '+(cur==='day'?'btn-primary':'')+'" data-act="owner-theme" data-theme="day" title="Day theme">☀️ Day</button><button class="btn btn-sm '+(cur==='night'?'btn-primary':'')+'" data-act="owner-theme" data-theme="night" title="Night theme">🌙 Night</button></div>';}
 function T(s){
   if(lang()!=='en') return s;
   return I18N_EN[s] || s;
@@ -3835,6 +3864,7 @@ ACTIONS['client-lang']=function(el){
   ui.pubLang=l;render();
 };
 ACTIONS['client-theme']=function(el){var t=el.getAttribute('data-theme')==='day'?'day':'night';try{localStorage.setItem('salon.client.theme',t);}catch(e){}applyClientTheme();render();};
+ACTIONS['owner-theme']=function(el){var t=el.getAttribute('data-theme')==='day'?'day':'night';try{localStorage.setItem('salon.owner.theme',t);}catch(e){}applyOwnerTheme();render();};
 ACTIONS['cz-text-save']=function(el){
   var k=el.getAttribute('data-key');
   var ta=document.getElementById('cz-t-'+k);
