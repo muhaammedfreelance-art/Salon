@@ -29,6 +29,24 @@ body.client-page{
   background-image:radial-gradient(circle at 8% 13%,rgba(214,173,98,.42) 0 1.5px,transparent 3px),radial-gradient(circle at 8% 13%,transparent 0 7.6rem,rgba(214,173,98,.12) 7.7rem 7.86rem,transparent 7.96rem),radial-gradient(circle at 93% 38%,rgba(214,173,98,.30) 0 1.5px,transparent 3px),radial-gradient(circle at 93% 38%,transparent 0 9rem,rgba(214,173,98,.12) 9.1rem 9.26rem,transparent 9.36rem),radial-gradient(ellipse 58rem 36rem at 50% -8%,rgba(214,173,98,.11),transparent 72%),radial-gradient(ellipse 46rem 34rem at 100% 57%,rgba(214,173,98,.10),transparent 74%),linear-gradient(180deg,#12100c 0%,#0b0a08 54%,#100e0b 100%);
   background-attachment:fixed;
 }
+body.client-page.client-day{background-color:#f8f4ef;background-image:radial-gradient(circle at 8% 13%,rgba(169,126,55,.3) 0 1.5px,transparent 3px),radial-gradient(circle at 8% 13%,transparent 0 7.6rem,rgba(169,126,55,.10) 7.7rem 7.86rem,transparent 7.96rem),radial-gradient(circle at 93% 38%,rgba(169,126,55,.22) 0 1.5px,transparent 3px),radial-gradient(circle at 93% 38%,transparent 0 9rem,rgba(169,126,55,.10) 9.1rem 9.26rem,transparent 9.36rem),linear-gradient(180deg,#fffdfa 0%,#f8f4ef 54%,#f2ebe2 100%);color:#2b2522}
+body.client-page.client-day .book-top{background:radial-gradient(ellipse at 50% -20%,#fff9eb 0%,#f1e7d4 58%,#e8dcc6 100%);color:#30271b;border-bottom-color:#c8a35c}
+body.client-page.client-day .book-top p{color:#625644}
+body.client-page.client-day .card{background:linear-gradient(145deg,#fff,#faf7f2)!important;color:#2b2522;border-color:#e5d8c5;box-shadow:0 10px 26px rgba(68,49,27,.08)}
+body.client-page.client-day .card .muted,body.client-page.client-day .muted{color:#776b5f}
+body.client-page.client-day .sec-title{color:#8a6427}
+body.client-page.client-day .svc-pick,body.client-page.client-day .slot{background:#fff;border-color:#e5d8c5;color:#30271f}
+body.client-page.client-day .svc-pick.on,body.client-page.client-day .slot.on{background:#f5ebd7;border-color:#c9a45f;color:#342819}
+body.client-page.client-day .svc-pick .ck{color:#fff}
+body.client-page.client-day .input,body.client-page.client-day input,body.client-page.client-day select,body.client-page.client-day textarea{background:#fff;color:#2b2522;border-color:#dfd1be}
+body.client-page.client-day .btn:not(.btn-primary):not(.btn-wa){background:#fff;color:#2b2522;border-color:#dfd1be}
+body.client-page.client-day .salon-contact-btn{background:#fff;color:#785a28;border-color:#c9a45f}
+body.client-page.client-day .booking-review-summary{background:linear-gradient(145deg,#fff,#f6efe4)!important;color:#2b2522!important;border-color:#d8c49d!important}
+body.client-page.client-day .booking-review-summary .kv{color:#30271f!important}
+body.client-page.client-day .booking-review-summary .kv .k{color:#79694f!important}
+body.client-page.client-day .booking-review-summary .kv.total{color:#79551b!important}
+body.client-page.client-day .book-category-btn{background:linear-gradient(135deg,#fff,#f7f0e5);color:#30271f;border-color:#e1d3bd}
+body.client-page.client-day .book-category-btn.on{background:linear-gradient(135deg,#f3e5ca,#ead8b5);border-color:#c9a45f}
 h1,h2,h3,h4,p{margin:0}
 a{color:var(--rose);text-decoration:none}
 button{font:inherit;color:inherit}
@@ -155,6 +173,13 @@ textarea{min-height:74px;resize:vertical}
 .book-top p{font-size:13px;opacity:.9;margin-top:4px}
 .svc-pick{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;margin:8px 0;background:#191713;cursor:pointer}
 .svc-pick.on{border-color:var(--lux-gold);background:#2b2418}
+.book-category-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0 14px}
+.book-category-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;padding:13px 14px;border:1px solid rgba(214,173,98,.35);border-radius:15px;background:linear-gradient(145deg,#201d18,#171512);color:#f5e6bf;font-weight:800;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
+.book-category-btn:active{transform:scale(.98)}
+.book-category-btn.on{border-color:#e4bd70;background:linear-gradient(135deg,#342918,#211b11);box-shadow:0 0 0 2px rgba(214,173,98,.08)}
+.book-category-btn .cat-count{font-size:11px;color:var(--muted);font-weight:700}
+.book-category-services{animation:salon-card-in .18s ease-out both}
+@media(max-width:420px){.book-category-list{grid-template-columns:1fr 1fr;gap:7px}.book-category-btn{padding:11px 10px;font-size:13px}}
 .svc-pick .ck{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;flex:0 0 auto}
 .svc-pick.on .ck{background:var(--rose);border-color:var(--rose)}
 .slot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -592,6 +617,7 @@ function render(){
 
   var pub = (typeof isPublicRoute==='function') ? isPublicRoute() : false;
   document.body.classList.toggle('client-page', pub);
+  if(pub && typeof applyClientTheme==='function') applyClientTheme();
   if(!pub && typeof lockExists==='function'){
     if(!lockExists()){
       top.style.display='none'; navEl.style.display='none';
@@ -3045,6 +3071,7 @@ function viewMePage(){
   var lgSrc = (ui.me && ui.me.salon && ui.me.salon.lg) ? ui.me.salon.lg : (bs.lg || '');
   var head = '<div class="book-top">'+(lgSrc?'<div style="margin:0 auto 12px"><img src="'+lgSrc+'" alt="" style="width:104px;height:104px;border-radius:50%;object-fit:cover;border:2px solid #d6ad62;box-shadow:0 0 26px rgba(214,173,98,.24)"></div>':(typeof logoHTML==='function'?'<div style="margin:0 auto 12px">'+logoHTML(104)+'</div>':''))+'<h1>'+esc(salonName)+'</h1><p>ملفك الشخصي</p></div>';
   head += clientLangButton();
+  head += clientThemeButtons();
   var url = url0;
   if(!url){
     return head+'<div class="card"><div class="empty"><span class="e">🔗</span>افتحي لينك الصالون اللي وصلك، وبعدها ملفك هيفتح من هنا.</div></div>';
@@ -3572,6 +3599,9 @@ function lang(){
   return key==='salon.client.lang'?'en':'ar';
 }
 function clientLangButton(){var next=lang()==='en'?'ar':'en';return '<div class="center" style="margin:8px 0"><button class="btn btn-sm" data-act="client-lang" data-lang="'+next+'">'+(next==='en'?'English':'العربية')+'</button></div>';}
+function clientTheme(){try{return localStorage.getItem('salon.client.theme')==='day'?'day':'night';}catch(e){return 'night';}}
+function applyClientTheme(){var day=clientTheme()==='day';document.body.classList.toggle('client-day',day);document.body.classList.toggle('client-night',!day);var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',day?'#f8f4ef':'#0b0a08');}
+function clientThemeButtons(){var en=lang()==='en',cur=clientTheme();return '<div class="row center" style="justify-content:center;gap:6px;margin:7px 0 12px"><button class="btn btn-sm '+(cur==='day'?'btn-primary':'')+'" data-act="client-theme" data-theme="day">☀️ '+(en?'Day':'نهاري')+'</button><button class="btn btn-sm '+(cur==='night'?'btn-primary':'')+'" data-act="client-theme" data-theme="night">🌙 '+(en?'Night':'ليلي')+'</button></div>';}
 function T(s){
   if(lang()!=='en') return s;
   return I18N_EN[s] || s;
@@ -3804,6 +3834,7 @@ ACTIONS['client-lang']=function(el){
   var l=el.getAttribute('data-lang');try{localStorage.setItem('salon.client.lang',l);}catch(e){}
   ui.pubLang=l;render();
 };
+ACTIONS['client-theme']=function(el){var t=el.getAttribute('data-theme')==='day'?'day':'night';try{localStorage.setItem('salon.client.theme',t);}catch(e){}applyClientTheme();render();};
 ACTIONS['cz-text-save']=function(el){
   var k=el.getAttribute('data-key');
   var ta=document.getElementById('cz-t-'+k);
@@ -3861,6 +3892,7 @@ function viewBookPage(){
     '<h1>'+esc(p.n||'احجزي عندنا')+'</h1>'+
     '<p>'+esc(p.a||p.wl||((typeof customText==='function')?customText('welcome'):'اختاري الخدمة والوقت اللي يناسبك'))+'</p></div>';
   h += clientLangButton();
+  h += clientThemeButtons();
   h += salonContactButtons(p.p,p.a,p.g,false);
   if(step===0){
     h+='<div class="center" style="margin:-4px 0 12px"><a class="btn btn-sm" href="#me" style="font-size:12.5px">عندك حساب؟ ادخلي على ملفك</a></div>';
@@ -3884,17 +3916,28 @@ function viewBookPage(){
 
   if(step===0){
     h+='<div class="sec-title">'+(isEn()?'Choose services':'اختاري الخدمات')+'</div>';
+    ui.bookCats=ui.bookCats||{};
+    if(!ui.bookCatsReady){var firstCat=(p.sv||[]).filter(function(s){return s.cat||'hair';})[0];if(firstCat)ui.bookCats[firstCat.cat||'hair']=true;ui.bookCatsReady=true;}
+    h+='<div class="book-category-list">';
     SERVICE_CATEGORIES.forEach(function(cat){
       var group=(p.sv||[]).filter(function(s){return (s.cat||'hair')===cat.id;});
       if(!group.length)return;
-      h+='<div class="sec-title" style="font-size:15px;margin:12px 0 4px">'+(isEn()?cat.en:cat.ar)+'</div>';
+      var selectedInGroup=group.filter(function(s){return !!sel[s.i];}).length;
+      h+='<button type="button" class="book-category-btn '+(ui.bookCats[cat.id]?'on':'')+'" data-act="book-category" data-cat="'+cat.id+'"><span>'+(isEn()?cat.en:cat.ar)+'</span><span class="cat-count">'+(selectedInGroup?selectedInGroup+' / ':'')+group.length+' · '+(ui.bookCats[cat.id]?'⌃':'⌄')+'</span></button>';
+    });
+    h+='</div>';
+    SERVICE_CATEGORIES.forEach(function(cat){
+      var group=(p.sv||[]).filter(function(s){return (s.cat||'hair')===cat.id;});
+      if(!group.length||!ui.bookCats[cat.id])return;
+      h+='<div class="book-category-services">';
       group.forEach(function(s){
-      var on=!!sel[s.i];
-      h+='<div class="svc-pick '+(on?'on':'')+'" data-act="book-svc" data-id="'+s.i+'">'+
-        '<div class="ck">'+(on?'✓':'')+'</div>'+
-        '<div style="flex:1"><div class="b small">'+esc(isEn()?(s.ne||s.n):s.n)+'</div><div class="xs muted">'+esc(servicePriceLabel({price:s.p,maxPrice:s.mp},isEn()))+' · '+esc(s.d)+(isEn()?' min':' دقيقة')+'</div></div>'+
-      '</div>';
+        var on=!!sel[s.i];
+        h+='<div class="svc-pick '+(on?'on':'')+'" data-act="book-svc" data-id="'+s.i+'">'+
+          '<div class="ck">'+(on?'✓':'')+'</div>'+
+          '<div style="flex:1"><div class="b small">'+esc(isEn()?(s.ne||s.n):s.n)+'</div><div class="xs muted">'+esc(servicePriceLabel({price:s.p,maxPrice:s.mp},isEn()))+' · '+esc(s.d)+(isEn()?' min':' دقيقة')+'</div></div>'+
+        '</div>';
       });
+      h+='</div>';
     });
     var tot=selIds.reduce(function(a,id){ var s=findSvcInPayload(p,id); return a+(s?+s.p:0); },0);
     var maxTot=selIds.reduce(function(a,id){ var s=findSvcInPayload(p,id); return a+(s?(+s.mp>+s.p?+s.mp:+s.p):0); },0);
@@ -3987,6 +4030,7 @@ ACTIONS['book-svc']=function(el){
   ui.bookSel[id]=!ui.bookSel[id];
   render();
 };
+ACTIONS['book-category']=function(el){var id=el.getAttribute('data-cat');ui.bookCats=ui.bookCats||{};ui.bookCats[id]=!ui.bookCats[id];render();};
 ACTIONS['book-day']=function(el){ ui.bookDay=el.getAttribute('data-date'); ui.bookTime=''; render(); };
 ACTIONS['book-time']=function(el){ ui.bookTime=el.getAttribute('data-time'); render(); };
 ACTIONS['book-next']=function(){ ui.bookStep=Math.min(3,(ui.bookStep||0)+1); render(); window.scrollTo(0,0); };
