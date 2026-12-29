@@ -341,6 +341,10 @@ function salonContactButtons(phone,address,locationUrl,compact){
 }
 function initials(name){ var s=String(name||'؟').trim(); return s.slice(0,1); }
 function svc(id){ return DB.services.filter(function(x){return x.id===id;})[0]; }
+var SERVICE_CATEGORIES=[{id:'hair',ar:'الشعر',en:'Hair'},{id:'eyebrows',ar:'الحواجب',en:'Eyebrows'},{id:'pedicure',ar:'بديكير',en:'Pedicure'},{id:'lashes',ar:'الرموش',en:'Lashes'},{id:'facial',ar:'تنظيف البشرة',en:'Facials'}];
+function serviceCategory(id){return SERVICE_CATEGORIES.filter(function(c){return c.id===id;})[0]||SERVICE_CATEGORIES[0];}
+function serviceLabel(s,english){return english?(s.nameEn||s.name||''):(s.name||s.nameEn||'');}
+function servicePriceLabel(s,english){var lo=Number(s.price)||0,hi=Number(s.maxPrice)||0;return hi>lo?(english?'From ':'من ')+money(lo)+' '+(english?'to ':'إلى ')+money(hi):money(lo);}
 function cust(id){ return DB.customers.filter(function(x){return x.id===id;})[0]; }
 function inv(id){ return DB.invoices.filter(function(x){return x.id===id;})[0]; }
 function offerById(id){ return DB.offers.filter(function(x){return x.id===id;})[0]; }
@@ -812,15 +816,15 @@ function bookingURL(){
     v:1, n:s.salonName, p:digits(s.phone), a:s.address||'',
     o:s.openTime, c:s.closeTime, m:+s.slotMinutes||30, x:s.closedDays||[],
     t:s.bookNote||'', b:(typeof CLOUD!=='undefined'?CLOUD.url:''), g:s.locationUrl||'',
-    br:(typeof brandColor==='function'?brandColor():''), ln:(typeof lang==='function'?lang():'ar'),
+    br:(typeof brandColor==='function'?brandColor():''), ln:'en',
     wl:(typeof customText==='function'?customText('welcome'):''), bn:(typeof customText==='function'?customText('bookNote'):''),
-    sv:DB.services.filter(function(x){return x.active!==false;}).map(function(x){ return {i:x.id,n:x.name,p:+x.price||0,d:+x.minutes||30}; })
+    sv:DB.services.filter(function(x){return x.active!==false;}).map(function(x){ return {i:x.id,n:x.name,ne:x.nameEn||x.name,cat:x.category||'hair',p:+x.price||0,mp:+x.maxPrice||0,d:+x.minutes||30}; })
   };
   return appBase()+'#book='+b64e(payload);
 }
 function sitePayload(){
   var s=DB.settings||{};
-  return {v:1,n:s.salonName||'MZ Beauty Salon',p:digits(s.phone||''),a:s.address||'',o:s.openTime||'10:00',c:s.closeTime||'22:00',br:(typeof brandColor==='function'?brandColor():'#c79b4d'),lg:s.logo||'',booking:bookingURL(),me:meLoginURL(),sv:DB.services.filter(function(x){return x.active!==false;}).map(function(x){return {n:x.name,p:+x.price||0,d:+x.minutes||30};})};
+  return {v:1,n:s.salonName||'MZ Beauty Salon',p:digits(s.phone||''),a:s.address||'',o:s.openTime||'10:00',c:s.closeTime||'22:00',br:(typeof brandColor==='function'?brandColor():'#c79b4d'),lg:s.logo||'',booking:bookingURL(),me:meLoginURL(),sv:DB.services.filter(function(x){return x.active!==false;}).map(function(x){return {n:x.name,ne:x.nameEn||x.name,cat:x.category||'hair',p:+x.price||0,mp:+x.maxPrice||0,d:+x.minutes||30};})};
 }
 function siteURL(){return appBase()+'#site='+b64e(sitePayload());}
 function sitePagePayload(){var h=String(location.hash||'').replace(/^#site=/,'');return h?b64d(h):null;}
@@ -835,7 +839,7 @@ function viewSitePage(){
     '<div class="site-brand">MZ · BEAUTY SALON</div><h1>'+esc(p.n||'MZ Beauty Salon')+'</h1>'+
     '<p>جمالك.. اهتمامنا ✨</p><div class="site-actions"><a class="site-btn" href="'+esc(p.booking)+'">احجزي دلوقتي</a><a class="site-btn ghost" href="'+esc(p.me||'#me')+'">ملفي الشخصي</a></div></section>'+
     '<h2 class="site-section">خدماتنا وأسعارنا</h2>';
-  if(services.length) h+='<div class="site-services">'+services.map(function(x){return '<div class="site-service"><strong>'+esc(x.n)+'</strong><span>تبدأ من '+esc(money(x.p))+' · '+esc(x.d)+' دقيقة</span></div>';}).join('')+'</div>';
+  if(services.length) h+=SERVICE_CATEGORIES.map(function(cat){var group=services.filter(function(x){return (x.cat||'hair')===cat.id;});if(!group.length)return '';return '<h3 class="site-section" style="font-size:16px;margin-top:18px">'+(isEn()?cat.en:cat.ar)+'</h3><div class="site-services">'+group.map(function(x){return '<div class="site-service"><strong>'+esc(isEn()?(x.ne||x.n):x.n)+'</strong><span>'+esc(servicePriceLabel({price:x.p,maxPrice:x.mp},isEn()))+' · '+esc(x.d)+(isEn()?' min':' دقيقة')+'</span></div>';}).join('')+'</div>';}).join('');
   else h+='<div class="site-info">كلمينا عشان تعرفي الخدمات والأسعار.</div>';
   h+='<h2 class="site-section">زورينا</h2><div class="site-info">'+
     (p.a?'<div class="kv"><span>العنوان</span><span>'+esc(p.a)+'</span></div>':'')+
@@ -1974,23 +1978,27 @@ function viewServices(){
       '<span class="xs">ضيفي كل خدمة بسعرها ومدة الجلسة، وهي اللي هتظهر في لينك الحجز وفي الفواتير.</span><br>'+
       '<button class="btn btn-primary btn-sm" style="margin-top:12px" data-act="new-service">ضيفي أول خدمة</button></div></div>';
   }
-  h+='<div class="card">'+DB.services.map(function(s){
+  h+='<div class="card">'+SERVICE_CATEGORIES.map(function(cat){var items=DB.services.filter(function(s){return (s.category||'hair')===cat.id;});if(!items.length)return '';return '<div class="sec-title" style="margin:8px 0">'+(isEn()?cat.en:cat.ar)+'</div>'+items.map(function(s){
     return '<div class="item">'+
-      '<div style="flex:1;min-width:0"><div class="n">'+esc(s.name)+(s.active===false?' <span class="badge">مخفية</span>':'')+'</div>'+
-        '<div class="m">'+esc(money(s.price))+' · '+esc(s.minutes||30)+(isEn()?' min':' دقيقة')+((+s.points||0)>0?' · '+esc(s.points)+(isEn()?' points':' نقطة'):'')+'</div></div>'+
+      '<div style="flex:1;min-width:0"><div class="n">'+esc(isEn()?serviceLabel(s,true):serviceLabel(s,false))+(s.active===false?' <span class="badge">'+(isEn()?'Hidden':'مخفية')+'</span>':'')+'</div>'+
+        (s.nameEn&&s.name?'<div class="xs muted">'+esc(isEn()?s.name:s.nameEn)+'</div>':'')+
+        '<div class="m">'+esc(servicePriceLabel(s,isEn()))+' · '+esc(s.minutes||30)+(isEn()?' min':' دقيقة')+((+s.points||0)>0?' · '+esc(s.points)+(isEn()?' points':' نقطة'):'')+'</div></div>'+
       '<div class="end row" style="gap:5px">'+
         '<button class="btn btn-sm" data-act="edit-service" data-id="'+s.id+'">✎</button>'+
-        '<button class="btn btn-sm" data-act="toggle-service" data-id="'+s.id+'">'+(s.active===false?'إظهار':'إخفاء')+'</button>'+
+        '<button class="btn btn-sm" data-act="toggle-service" data-id="'+s.id+'">'+(s.active===false?(isEn()?'Show':'إظهار'):(isEn()?'Hide':'إخفاء'))+'</button>'+
       '</div></div>';
-  }).join('')+'</div>';
+  }).join('');}).join('')+'</div>';
   h+='<p class="xs muted center">الخدمات دي هي اللي بتظهر في لينك الحجز. لو غيّرتيها، اعمل نسخة جديدة من اللينك.</p>';
   return h;
 }
 ACTIONS['new-service']=function(){
   sheet('خدمة جديدة',
-    '<label class="field"><span>اسم الخدمة</span><input class="input" id="s-name" placeholder="مثلاً: قص وتصفيف"></label>'+
-    '<div class="two"><label class="field"><span>السعر</span><input class="input" id="s-price" type="number" placeholder="0"></label>'+
-    '<label class="field"><span>المدة (دقيقة)</span><input class="input" id="s-min" type="number" value="30"></label></div>'+
+    '<label class="field"><span>اسم الخدمة بالعربي</span><input class="input" id="s-name" placeholder="مثلاً: صبغة"></label>'+ 
+    '<label class="field"><span>Service name in English</span><input class="input" id="s-name-en" dir="ltr" placeholder="e.g. Hair dye"></label>'+ 
+    '<label class="field"><span>القسم</span><select class="input" id="s-category">'+SERVICE_CATEGORIES.map(function(c){return '<option value="'+c.id+'">'+c.ar+' / '+c.en+'</option>';}).join('')+'</select></label>'+ 
+    '<div class="two"><label class="field"><span>السعر أو أقل سعر</span><input class="input" id="s-price" type="number" placeholder="600"></label>'+
+    '<label class="field"><span>أعلى سعر (اختياري)</span><input class="input" id="s-maxprice" type="number" placeholder="1500"></label></div>'+ 
+    '<label class="field"><span>المدة (دقيقة)</span><input class="input" id="s-min" type="number" value="30"></label>'+ 
     '<label class="field"><span>نقاط الخدمة</span><input class="input" id="s-points" type="number" value="0"></label>'+
     '<p class="xs muted">النقاط اللي العميلة بتكسبها لما تدفع الخدمة دي (مثلاً الصبغة ٥٠ والاستشوار ١٠).</p>',
     '<button class="btn btn-primary" data-act="save-service">حفظ</button>');
@@ -1998,9 +2006,12 @@ ACTIONS['new-service']=function(){
 ACTIONS['edit-service']=function(el){
   var s=svc(el.getAttribute('data-id')); if(!s) return;
   sheet('تعديل الخدمة',
-    '<label class="field"><span>اسم الخدمة</span><input class="input" id="s-name" value="'+esc(s.name)+'"></label>'+
-    '<div class="two"><label class="field"><span>السعر</span><input class="input" id="s-price" type="number" value="'+esc(s.price)+'"></label>'+
-    '<label class="field"><span>المدة (دقيقة)</span><input class="input" id="s-min" type="number" value="'+esc(s.minutes||30)+'"></label></div>'+
+    '<label class="field"><span>اسم الخدمة بالعربي</span><input class="input" id="s-name" value="'+esc(s.name)+'"></label>'+ 
+    '<label class="field"><span>Service name in English</span><input class="input" id="s-name-en" dir="ltr" value="'+esc(s.nameEn||'')+'"></label>'+ 
+    '<label class="field"><span>القسم</span><select class="input" id="s-category">'+SERVICE_CATEGORIES.map(function(c){return '<option value="'+c.id+'" '+((s.category||'hair')===c.id?'selected':'')+'>'+c.ar+' / '+c.en+'</option>';}).join('')+'</select></label>'+ 
+    '<div class="two"><label class="field"><span>السعر أو أقل سعر</span><input class="input" id="s-price" type="number" value="'+esc(s.price)+'"></label>'+
+    '<label class="field"><span>أعلى سعر (اختياري)</span><input class="input" id="s-maxprice" type="number" value="'+esc(s.maxPrice||'')+'"></label></div>'+ 
+    '<label class="field"><span>المدة (دقيقة)</span><input class="input" id="s-min" type="number" value="'+esc(s.minutes||30)+'"></label>'+ 
     '<label class="field"><span>نقاط الخدمة</span><input class="input" id="s-points" type="number" value="'+esc(s.points||0)+'"></label>'+
     '<button class="btn btn-danger btn-block btn-sm" data-act="del-service" data-id="'+s.id+'">حذف الخدمة</button>',
     '<button class="btn btn-primary" data-act="save-service" data-id="'+s.id+'">حفظ</button>');
@@ -2008,12 +2019,17 @@ ACTIONS['edit-service']=function(el){
 ACTIONS['save-service']=function(el){
   var name=(document.getElementById('s-name').value||'').trim();
   if(!name){ toast('اكتبي اسم الخدمة'); return; }
+  var nameEn=(document.getElementById('s-name-en').value||'').trim();
+  if(!nameEn){ toast('اكتبي اسم الخدمة بالإنجليزي'); return; }
+  var category=(document.getElementById('s-category')||{}).value||'hair';
   var price=+document.getElementById('s-price').value||0;
+  var maxPrice=+((document.getElementById('s-maxprice')||{}).value||0);
+  if(maxPrice && maxPrice<price){toast('أعلى سعر لازم يكون أكبر من أو يساوي أقل سعر');return;}
   var minsv=+document.getElementById('s-min').value||30;
   var ptsv=+((document.getElementById('s-points')||{}).value||0);
   var id=el.getAttribute('data-id');
-  if(id){ var s=svc(id); if(s){ s.name=name; s.price=price; s.minutes=minsv; s.points=ptsv; } }
-  else DB.services.push({ id:uid(), name:name, price:price, minutes:minsv, points:ptsv, active:true });
+  if(id){ var s=svc(id); if(s){ s.name=name; s.nameEn=nameEn; s.category=category; s.price=price; s.maxPrice=maxPrice; s.minutes=minsv; s.points=ptsv; } }
+  else DB.services.push({ id:uid(), name:name, nameEn:nameEn, category:category, price:price, maxPrice:maxPrice, minutes:minsv, points:ptsv, active:true });
   save(); closeSheet(); render(); toast('اتحفظت ✅');
 };
 ACTIONS['toggle-service']=function(el){
@@ -3867,20 +3883,27 @@ function viewBookPage(){
     }).join('')+'</div>';
 
   if(step===0){
-    h+='<div class="sec-title">اختاري الخدمات</div>';
-    p.sv.forEach(function(s){
+    h+='<div class="sec-title">'+(isEn()?'Choose services':'اختاري الخدمات')+'</div>';
+    SERVICE_CATEGORIES.forEach(function(cat){
+      var group=(p.sv||[]).filter(function(s){return (s.cat||'hair')===cat.id;});
+      if(!group.length)return;
+      h+='<div class="sec-title" style="font-size:15px;margin:12px 0 4px">'+(isEn()?cat.en:cat.ar)+'</div>';
+      group.forEach(function(s){
       var on=!!sel[s.i];
       h+='<div class="svc-pick '+(on?'on':'')+'" data-act="book-svc" data-id="'+s.i+'">'+
         '<div class="ck">'+(on?'✓':'')+'</div>'+
-        '<div style="flex:1"><div class="b small">'+esc(s.n)+'</div><div class="xs muted">'+esc(money(s.p))+' · '+esc(s.d)+(isEn()?' min':' دقيقة')+'</div></div>'+
+        '<div style="flex:1"><div class="b small">'+esc(isEn()?(s.ne||s.n):s.n)+'</div><div class="xs muted">'+esc(servicePriceLabel({price:s.p,maxPrice:s.mp},isEn()))+' · '+esc(s.d)+(isEn()?' min':' دقيقة')+'</div></div>'+
       '</div>';
+      });
     });
     var tot=selIds.reduce(function(a,id){ var s=findSvcInPayload(p,id); return a+(s?+s.p:0); },0);
+    var maxTot=selIds.reduce(function(a,id){ var s=findSvcInPayload(p,id); return a+(s?(+s.mp>+s.p?+s.mp:+s.p):0); },0);
     var dur=selIds.reduce(function(a,id){ var s=findSvcInPayload(p,id); return a+(s?+s.d:0); },0);
-    h+='<div class="card tight" style="margin-top:14px"><div class="kv"><span class="k">الإجمالي التقديري</span><span class="b">'+esc(money(tot))+'</span></div>'+
-      (dur?'<div class="kv"><span class="k">المدة</span><span>'+esc(dur)+(isEn()?' min':' دقيقة')+'</span></div>':'')+'</div>';
-    h+='<button class="btn btn-primary btn-block" style="margin-top:12px" data-act="book-next"'+(selIds.length?'':' disabled')+'>التالي</button>';
-    if(!selIds.length) h+='<p class="xs muted center" style="margin-top:8px">اختاري خدمة واحدة على الأقل</p>';
+    var totalText=maxTot>tot?(isEn()?'From ':'من ')+money(tot)+(isEn()?' to ':' إلى ')+money(maxTot):money(tot);
+    h+='<div class="card tight" style="margin-top:14px"><div class="kv"><span class="k">'+(isEn()?'Estimated total':'الإجمالي التقديري')+'</span><span class="b">'+esc(totalText)+'</span></div>'+
+      (dur?'<div class="kv"><span class="k">'+(isEn()?'Duration':'المدة')+'</span><span>'+esc(dur)+(isEn()?' min':' دقيقة')+'</span></div>':'')+'</div>';
+    h+='<button class="btn btn-primary btn-block" style="margin-top:12px" data-act="book-next"'+(selIds.length?'':' disabled')+'>'+(isEn()?'Continue':'التالي')+'</button>';
+    if(!selIds.length) h+='<p class="xs muted center" style="margin-top:8px">'+(isEn()?'Choose at least one service':'اختاري خدمة واحدة على الأقل')+'</p>';
   }
 
   if(step===1){
@@ -3931,6 +3954,9 @@ function viewBookPage(){
   if(step===2){
     var loggedProfile=(ui.me&&ui.me.ok&&ui.me.p)?ui.me.p:null;
     var loggedAttr=loggedProfile?' readonly style="background:#f8f5f3;flex:1"':'';
+    var bookLow=selIds.reduce(function(a,id){var s=findSvcInPayload(p,id);return a+(s?+s.p:0);},0);
+    var bookHigh=selIds.reduce(function(a,id){var s=findSvcInPayload(p,id);return a+(s?(+s.mp>+s.p?+s.mp:+s.p):0);},0);
+    var bookTotal=bookHigh>bookLow?(isEn()?'From ':'من ')+money(bookLow)+(isEn()?' to ':' إلى ')+money(bookHigh):money(bookLow);
     h+='<div class="sec-title">بياناتك</div>'+
       (loggedProfile?'<div class="card tight" style="background:#f1f8f4;color:#2f7d5d">هتحجزي من حسابك، والحجز هيتسجل في ملفك ✅</div>':'')+
       '<div class="card"><label class="field"><span>الاسم</span><input class="input" id="bk2-name" placeholder="اسمك" value="'+esc(loggedProfile?loggedProfile.name:'')+'"'+(loggedProfile?' readonly':'')+'></label>'+
@@ -3942,8 +3968,8 @@ function viewBookPage(){
       (p.b?'<p class="xs muted" style="margin-top:8px">'+(lang()==='en'?'After your first booking, a unique temporary password will appear on screen. Save it, sign in, and change it from your account settings.':'بعد أول حجز، هيظهرلك باسورد مؤقت خاص بيكي. احفظيه، ادخلي بيه على ملفك، وبعدها غيّريه من إعدادات حسابك.')+'</p>':'')+'</div>'+
       '<div class="card tight booking-review-summary"><div class="kv"><span class="k">اليوم</span><span>'+esc(fmtDate(ui.bookDay))+'</span></div>'+ 
       '<div class="kv"><span class="k">الوقت</span><span>'+esc(fmtTime(ui.bookTime))+'</span></div>'+
-      '<div class="kv"><span class="k">الخدمات</span><span style="text-align:left">'+esc(selIds.map(function(id){ var s=findSvcInPayload(p,id); return s?s.n:''; }).filter(Boolean).join(' + '))+'</span></div>'+
-      '<div class="kv total"><span>الإجمالي</span><span>'+esc(money(selIds.reduce(function(a,id){ var s=findSvcInPayload(p,id); return a+(s?+s.p:0); },0)))+'</span></div></div>'+
+      '<div class="kv"><span class="k">'+(isEn()?'Services':'الخدمات')+'</span><span style="text-align:left">'+esc(selIds.map(function(id){ var s=findSvcInPayload(p,id); return s?(isEn()?(s.ne||s.n):s.n):''; }).filter(Boolean).join(' + '))+'</span></div>'+ 
+      '<div class="kv total"><span>'+(isEn()?'Estimated total':'الإجمالي التقديري')+'</span><span>'+esc(bookTotal)+'</span></div></div>'+ 
       (p.t?'<p class="xs muted" style="margin-top:10px">'+esc(p.t)+'</p>':'')+
       '<p class="xs muted" style="margin-top:6px">'+esc(p.bn||((typeof customText==='function')?customText('bookNote'):''))+'</p>'+
       '<div class="row" style="gap:8px;margin-top:12px">'+
@@ -4008,8 +4034,9 @@ ACTIONS['book-send']=function(){
   }
 
   var code=b64e({ n:name, p:phone, d:ui.bookDay, t:ui.bookTime, s:names, m:note });
+  var customerNames=ids.map(function(id){var s=findSvcInPayload(p,id);return s?(isEn()?(s.ne||s.n):s.n):'';}).filter(Boolean);
   var msg='أهلاً 👋 عايزة أحجز في '+(p.n||'الصالون')+'\n'+
-    'الخدمات: '+names.join(' + ')+'\n'+
+    (isEn()?'Services: ':'الخدمات: ')+customerNames.join(' + ')+'\n'+
     'اليوم: '+fmtDate(ui.bookDay)+'\n'+
     'الساعة: '+fmtTime(ui.bookTime)+'\n'+
     'الاسم: '+name+'\n'+
@@ -4287,7 +4314,7 @@ function publicState_(days) {
   var s = readKV_('settings') || {};
   var services = readType_('services')
     .filter(function (x) { return x.active !== false; })
-    .map(function (x) { return { i: x.id, n: x.name, p: Number(x.price) || 0, d: Number(x.minutes) || 30 }; });
+    .map(function (x) { return { i: x.id, n: x.name, ne: x.nameEn || x.name, cat: x.category || 'hair', p: Number(x.price) || 0, mp: Number(x.maxPrice) || 0, d: Number(x.minutes) || 30 }; });
   var tz = tz_();
   var todayStr = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   var fromMs = new Date(todayStr + 'T00:00:00').getTime();
