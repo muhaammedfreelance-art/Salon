@@ -639,6 +639,15 @@ function render(){
   var app=document.getElementById('app');
   var top=document.getElementById('topbar');
   var navEl=document.getElementById('nav');
+  var active=document.activeElement;
+  if(active && /^bk2-/.test(active.id||'')){
+    ui.bookForm=ui.bookForm||{}; ui.bookForm[active.id]=active.value;
+    ui.bookFocusId=active.id;
+    try{ui.bookFocusPos=active.selectionStart;}catch(e){}
+    if(!ui.allowBookRender){ui.renderPending=true;return;}
+    ui.renderPending=false;
+  } else {ui.bookFocusId='';ui.renderPending=false;}
+  ui.allowBookRender=false;
 
   var pub = (typeof isPublicRoute==='function') ? isPublicRoute() : false;
   document.body.classList.toggle('client-page', pub);
@@ -721,6 +730,10 @@ function render(){
   restoreFocus();
 }
 function restoreFocus(){
+  if(ui.bookFocusId){
+    var b=document.getElementById(ui.bookFocusId);
+    if(b){try{b.focus({preventScroll:true});if(typeof ui.bookFocusPos==='number')b.setSelectionRange(ui.bookFocusPos,ui.bookFocusPos);}catch(e){}return;}
+  }
   if(!ui.focusKey) return;
   var el=document.querySelector('[data-in="'+ui.focusKey+'"]');
   if(el){ el.focus(); try{ el.setSelectionRange(el.value.length, el.value.length); }catch(e){} }
@@ -734,18 +747,22 @@ document.addEventListener('click', function(e){
   if(!el) return;
   var act=el.getAttribute('data-act');
   if(!act) return;
+  ui.bookFocusId='';
   if(ACTIONS[act]){
     e.preventDefault();
-    try{ ACTIONS[act](el, e); }catch(err){ console.error(err); toast('حصل خطأ: '+err.message); }
+    try{ ui.allowBookRender=true; ACTIONS[act](el, e); }catch(err){ console.error(err); toast('حصل خطأ: '+err.message); }finally{ui.allowBookRender=false;}
   }
 });
 document.addEventListener('input', function(e){
+  var inputId=e.target&&e.target.id||'';
+  if(/^bk2-/.test(inputId)){ui.bookForm=ui.bookForm||{};ui.bookForm[inputId]=e.target.value;ui.bookFocusId=inputId;try{ui.bookFocusPos=e.target.selectionStart;}catch(err){}}
   var el=e.target.closest('[data-in]');
   if(!el) return;
   ui[el.getAttribute('data-in')] = el.value;
   ui.focusKey = el.getAttribute('data-in');
   render();
 });
+document.addEventListener('focusout',function(e){var id=e.target&&e.target.id||'';if(!/^bk2-/.test(id))return;setTimeout(function(){if(ui.renderPending && !(document.activeElement&&/^bk2-/.test(document.activeElement.id||''))){ui.renderPending=false;render();}},0);});
 document.addEventListener('change', function(e){
   var el=e.target.closest('[data-onchange]');
   if(!el) return;
@@ -3946,19 +3963,19 @@ function viewBookPage(){
 
   if(step===0){
     h+='<div class="sec-title">'+(isEn()?'Choose services':'اختاري الخدمات')+'</div>';
-    ui.bookCats=ui.bookCats||{};
-    if(!ui.bookCatsReady){var firstCat=(p.sv||[]).filter(function(s){return s.cat||'hair';})[0];if(firstCat)ui.bookCats[firstCat.cat||'hair']=true;ui.bookCatsReady=true;}
-    h+='<div class="book-category-list">';
-    SERVICE_CATEGORIES.forEach(function(cat){
-      var group=(p.sv||[]).filter(function(s){return (s.cat||'hair')===cat.id;});
-      if(!group.length)return;
-      var selectedInGroup=group.filter(function(s){return !!sel[s.i];}).length;
-      h+='<button type="button" class="book-category-btn '+(ui.bookCats[cat.id]?'on':'')+'" data-act="book-category" data-cat="'+cat.id+'"><span>'+(isEn()?cat.en:cat.ar)+'</span><span class="cat-count">'+(selectedInGroup?selectedInGroup+' / ':'')+group.length+' · '+(ui.bookCats[cat.id]?'⌃':'⌄')+'</span></button>';
-    });
-    h+='</div>';
-    SERVICE_CATEGORIES.forEach(function(cat){
-      var group=(p.sv||[]).filter(function(s){return (s.cat||'hair')===cat.id;});
-      if(!group.length||!ui.bookCats[cat.id])return;
+    if(!ui.bookCategory){
+      h+='<p class="small muted center">'+(isEn()?'Choose a category to see its services':'اختاري القسم عشان تشوفي خدماته')+'</p><div class="book-category-list">';
+      SERVICE_CATEGORIES.forEach(function(cat){
+        var group=(p.sv||[]).filter(function(s){return (s.cat||'hair')===cat.id;});
+        if(!group.length)return;
+        var selectedInGroup=group.filter(function(s){return !!sel[s.i];}).length;
+        h+='<button type="button" class="book-category-btn" data-act="book-category" data-cat="'+cat.id+'"><span>'+(isEn()?cat.en:cat.ar)+'</span><span class="cat-count">'+(selectedInGroup?selectedInGroup+' / ':'')+group.length+' ›</span></button>';
+      });
+      h+='</div>';
+    } else {
+      var activeCat=serviceCategory(ui.bookCategory);
+      var group=(p.sv||[]).filter(function(s){return (s.cat||'hair')===activeCat.id;});
+      h+='<div class="row" style="justify-content:space-between;align-items:center;margin:10px 0"><div class="b">'+(isEn()?activeCat.en:activeCat.ar)+'</div><button class="btn btn-sm" data-act="book-categories">'+(isEn()?'← Categories':'→ الأقسام')+'</button></div>';
       h+='<div class="book-category-services">';
       group.forEach(function(s){
         var on=!!sel[s.i];
@@ -3968,7 +3985,7 @@ function viewBookPage(){
         '</div>';
       });
       h+='</div>';
-    });
+    }
     var tot=selIds.reduce(function(a,id){ var s=findSvcInPayload(p,id); return a+(s?+s.p:0); },0);
     var maxTot=selIds.reduce(function(a,id){ var s=findSvcInPayload(p,id); return a+(s?(+s.mp>+s.p?+s.mp:+s.p):0); },0);
     var dur=selIds.reduce(function(a,id){ var s=findSvcInPayload(p,id); return a+(s?+s.d:0); },0);
@@ -4027,16 +4044,18 @@ function viewBookPage(){
   if(step===2){
     var loggedProfile=(ui.me&&ui.me.ok&&ui.me.p)?ui.me.p:null;
     var loggedAttr=loggedProfile?' readonly style="background:#f8f5f3;flex:1"':'';
+    var formCache=ui.bookForm||{};
+    var fieldValue=function(id,fallback){return loggedProfile?fallback:(Object.prototype.hasOwnProperty.call(formCache,id)?formCache[id]:fallback);};
     var bookLow=selIds.reduce(function(a,id){var s=findSvcInPayload(p,id);return a+(s?+s.p:0);},0);
     var bookHigh=selIds.reduce(function(a,id){var s=findSvcInPayload(p,id);return a+(s?(+s.mp>+s.p?+s.mp:+s.p):0);},0);
     var bookTotal=bookHigh>bookLow?(isEn()?'From ':'من ')+money(bookLow)+(isEn()?' to ':' إلى ')+money(bookHigh):money(bookLow);
     h+='<div class="sec-title">بياناتك</div>'+
       (loggedProfile?'<div class="card tight" style="background:#f1f8f4;color:#2f7d5d">هتحجزي من حسابك، والحجز هيتسجل في ملفك ✅</div>':'')+
-      '<div class="card"><label class="field"><span>الاسم</span><input class="input" id="bk2-name" placeholder="اسمك" value="'+esc(loggedProfile?loggedProfile.name:'')+'"'+(loggedProfile?' readonly':'')+'></label>'+
-      '<label class="field"><span>الموبايل (واتساب)</span><input class="input" id="bk2-phone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(loggedProfile?loggedProfile.phone:'')+'"'+(loggedProfile?' readonly':'')+'></label>'+
-      '<label class="field"><span>ملاحظات (اختياري)</span><input class="input" id="bk2-note" placeholder="أي حاجة تحبي تقوليها"></label>'+
-      '<div class="two"><label class="field"><span>تاريخ الميلاد (اختياري)</span><input class="input" type="date" id="bk2-bday" value="'+esc(loggedProfile?loggedProfile.birthday||'':'')+'"'+(loggedProfile?' readonly':'')+'></label>'+
-      '<label class="field"><span>الإيميل (اختياري)</span><input class="input" type="email" dir="ltr" id="bk2-email" placeholder="name@mail.com" value="'+esc(loggedProfile?loggedProfile.email||'':'')+'"'+(loggedProfile?' readonly':'')+'></label></div>'+
+      '<div class="card"><label class="field"><span>الاسم</span><input class="input" id="bk2-name" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="اسمك" value="'+esc(fieldValue('bk2-name',loggedProfile?loggedProfile.name:''))+'"'+(loggedProfile?' readonly':'')+'></label>'+
+      '<label class="field"><span>الموبايل (واتساب)</span><input class="input" id="bk2-phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="01xxxxxxxxx" value="'+esc(fieldValue('bk2-phone',loggedProfile?loggedProfile.phone:''))+'"'+(loggedProfile?' readonly':'')+'></label>'+
+      '<label class="field"><span>ملاحظات (اختياري)</span><input class="input" id="bk2-note" enterkeyhint="next" placeholder="أي حاجة تحبي تقوليها" value="'+esc(fieldValue('bk2-note',''))+'"></label>'+
+      '<div class="two"><label class="field"><span>تاريخ الميلاد (اختياري)</span><input class="input" type="date" id="bk2-bday" value="'+esc(fieldValue('bk2-bday',loggedProfile?loggedProfile.birthday||'':''))+'"'+(loggedProfile?' readonly':'')+'></label>'+
+      '<label class="field"><span>الإيميل (اختياري)</span><input class="input" type="email" dir="ltr" id="bk2-email" autocomplete="email" enterkeyhint="done" placeholder="name@mail.com" value="'+esc(fieldValue('bk2-email',loggedProfile?loggedProfile.email||'':''))+'"'+(loggedProfile?' readonly':'')+'></label></div>'+
       '<p class="xs muted">تاريخ الميلاد بنبعتلك بيه هدية عيد ميلادك.</p>'+
       (p.b?'<p class="xs muted" style="margin-top:8px">'+(lang()==='en'?'After your first booking, a unique temporary password will appear on screen. Save it, sign in, and change it from your account settings.':'بعد أول حجز، هيظهرلك باسورد مؤقت خاص بيكي. احفظيه، ادخلي بيه على ملفك، وبعدها غيّريه من إعدادات حسابك.')+'</p>':'')+'</div>'+
       '<div class="card tight booking-review-summary"><div class="kv"><span class="k">اليوم</span><span>'+esc(fmtDate(ui.bookDay))+'</span></div>'+ 
@@ -4060,12 +4079,13 @@ ACTIONS['book-svc']=function(el){
   ui.bookSel[id]=!ui.bookSel[id];
   render();
 };
-ACTIONS['book-category']=function(el){var id=el.getAttribute('data-cat');ui.bookCats=ui.bookCats||{};ui.bookCats[id]=!ui.bookCats[id];render();};
+ACTIONS['book-category']=function(el){ui.bookCategory=el.getAttribute('data-cat')||'';render();};
+ACTIONS['book-categories']=function(){ui.bookCategory='';render();};
 ACTIONS['book-day']=function(el){ ui.bookDay=el.getAttribute('data-date'); ui.bookTime=''; render(); };
 ACTIONS['book-time']=function(el){ ui.bookTime=el.getAttribute('data-time'); render(); };
 ACTIONS['book-next']=function(){ ui.bookStep=Math.min(3,(ui.bookStep||0)+1); render(); window.scrollTo(0,0); };
 ACTIONS['book-back']=function(){ ui.bookStep=Math.max(0,(ui.bookStep||0)-1); render(); window.scrollTo(0,0); };
-ACTIONS['book-restart']=function(){ ui.bookStep=0; ui.bookSel={}; ui.bookTime=''; ui.bookTempPass=''; render(); };
+ACTIONS['book-restart']=function(){ ui.bookStep=0; ui.bookSel={}; ui.bookTime=''; ui.bookTempPass=''; ui.bookCategory=''; ui.bookForm={}; render(); };
 ACTIONS['book-send']=function(){
   var p=bookPayload(); if(!p) return;
   var name=(document.getElementById('bk2-name').value||'').trim();
