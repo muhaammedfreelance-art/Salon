@@ -482,7 +482,68 @@ function pointsFor(amount){
   return Math.floor((+amount||0)/per);
 }
 function pointWorth(p){ return Math.round((+p||0)*(+DB.settings.pointValue||0)*100)/100; }
-function custPoints(c){ return c ? (+c.points||0) : 0; }
+/* ---------- سجل النقاط (صلاحية ٣ شهور) ---------- */
+var PTS_START='2026-12-31';
+function ptsExpiry_(d){
+  var a=String(d).split('-'), y=+a[0], m=+a[1]-1+3, day=+a[2];
+  y+=Math.floor(m/12); m%=12;
+  var last=new Date(Date.UTC(y,m+1,0)).getUTCDate(); day=Math.min(day,last);
+  return y+'-'+(m<9?'0':'')+(m+1)+'-'+(day<10?'0':'')+day;
+}
+function ptsBase_(c){
+  if(c.ledger) return c.ledger;
+  var p=+c.points||0;
+  return p>0?[{id:'open-'+c.id,ts:0,d:PTS_START,pts:p,why:'رصيد سابق'}]:[];
+}
+function ptsState_(c,bookings,deleted,todayKey){
+  var byBk={}; (bookings||[]).forEach(function(b){ byBk[b.id]=b; });
+  var list=ptsBase_(c).slice().sort(function(a,b){ return String(a.d).localeCompare(String(b.d))||(a.ts||0)-(b.ts||0); });
+  var lots=[], rows=[];
+  list.forEach(function(e){
+    var off=!!e.void || !!(e.bk && ((deleted||{})[e.bk] || (byBk[e.bk]&&byBk[e.bk].status==='cancelled')));
+    var row={d:e.d,pts:+e.pts||0,why:e.why||'',off:off,expires:'',expired:0};
+    rows.push(row);
+    if(off) return;
+    if(row.pts>0){ row.expires=ptsExpiry_(e.d); lots.push({left:row.pts,row:row}); return; }
+    var need=-row.pts;
+    lots.forEach(function(l){
+      if(need<=0 || l.row.expires<e.d) return;
+      var t=Math.min(l.left,need); l.left-=t; need-=t;
+    });
+  });
+  var bal=0, next=null;
+  lots.forEach(function(l){
+    if(l.row.expires<todayKey){ l.row.expired=l.left; return; }
+    bal+=l.left;
+    if(l.left>0 && (!next || l.row.expires<next.d)) next={d:l.row.expires,pts:l.left};
+  });
+  rows.reverse();
+  return {balance:bal,rows:rows,next:next};
+}
+function ptsMerge_(a,b){
+  var map={}, out=[];
+  ptsBase_(a).concat(ptsBase_(b)).forEach(function(e){
+    if(!map[e.id]){ map[e.id]=e; out.push(e); }
+    else if(e.void) map[e.id].void=true;
+  });
+  return out;
+}
+function ptsOf(c){ return ptsState_(c,DB.bookings,(DB.tomb||{}).bookings,today()); }
+function ptsAdd(c,pts,why,extra){
+  if(!c || !pts) return;
+  c.ledger=ptsBase_(c).slice();
+  c.ledger.push(Object.assign({id:uid(),ts:Date.now(),d:today(),pts:pts,why:why},extra||{}));
+  c.points=ptsOf(c).balance;
+}
+function ptsHistoryHTML(st,en){
+  if(!st.rows.length) return '<div class="card"><div class="empty">'+(en?'No points yet':'لسه مفيش نقاط')+'</div></div>';
+  return '<div class="card">'+st.rows.slice(0,30).map(function(r){
+    var note=r.off?(en?'Cancelled':'اتلغت'):(r.pts>0?(r.expired?(en?r.expired+' expired':'انتهت صلاحية '+r.expired):(en?'Valid until ':'صالحة لحد ')+fmtDate(r.expires)):(en?'Redeemed':'اتخصمت'));
+    return '<div class="item"><div style="flex:1;min-width:0"><div class="n">'+esc(r.why)+'</div><div class="m">'+esc(fmtDate(r.d))+' · '+esc(note)+'</div></div>'+
+      '<div class="end b" dir="ltr" style="'+(r.off?'text-decoration:line-through;opacity:.55':'')+'">'+(r.pts>0?'+':'')+esc(r.pts)+'</div></div>';
+  }).join('')+'</div>';
+}
+function custPoints(c){ return c ? ptsOf(c).balance : 0; }
 function packagesOf(customerId, activeOnly){
   return DB.packages.filter(function(p){ return p.customerId===customerId && (!activeOnly || p.used < p.sessions); });
 }
@@ -1431,6 +1492,7 @@ function viewCustomer(id){
 
   h+='<div class="sec-title">المكافآت<div class="sp"></div><button data-act="go" data-to="#/rewards">تعديل القواعد</button></div>';
   h+=customerRewardsHTML(c);
+  h+='<div class="sec-title">سجل النقاط</div>'+ptsHistoryHTML(ptsOf(c),false);
 
   h+='<div class="sec-title">الباقات<div class="sp"></div></div>';
   if(!pkgs.length){
@@ -1515,7 +1577,7 @@ ACTIONS['save-customer-edit']=function(el){
   c.name=(document.getElementById('c-name').value||c.name).trim();
   c.phone=(document.getElementById('c-phone').value||'').trim();
   c.notes=(document.getElementById('c-notes').value||'').trim();
-  c.points=+document.getElementById('c-points').value||0;
+  var diff=Math.max(0,+document.getElementById('c-points').value||0)-custPoints(c); ptsAdd(c,diff,'تعديل من الصالون');
   var vb=document.getElementById('c-visits'); if(vb) c.visits=+vb.value||0;
   var be=document.getElementById('c-bday'); if(be) c.birthday=be.value;
   var ce=document.getElementById('c-email'); if(ce) c.email=(ce.value||'').trim();
@@ -1720,8 +1782,11 @@ ACTIONS['invoice-print']=function(){ window.print(); };
 ACTIONS['invoice-del']=function(el){
   var id=el.getAttribute('data-id');
   var i=inv(id);
-  if(i && i.pointsEarned && i.customerId){
-    var c=cust(i.customerId); if(c) c.points=Math.max(0,(+c.points||0)-i.pointsEarned);
+  var c=i && i.customerId ? cust(i.customerId) : null;
+  if(c){
+    var mine=(c.ledger||[]).filter(function(e){ return e.inv===id; });
+    if(mine.length){ mine.forEach(function(e){ e.void=true; }); c.points=custPoints(c); }
+    else if(i.pointsEarned) ptsAdd(c,-i.pointsEarned,'حذف فاتورة');
   }
   DB.invoices=DB.invoices.filter(function(x){ return x.id!==id; });
   save(); location.hash='#/invoices'; render(); toast('اتحذفت');
@@ -1740,6 +1805,13 @@ function invDraftInit(pre){
   }
   ui.draft={ date:today(), customerId:pre.customerId||'', name:pre.name||'', phone:pre.phone||'',
     items:items, discount:0, pointsUsed:0, method:'كاش', notes:'', bookingId:pre.bookingId||'' };
+  var rb=pre.bookingId?bk(pre.bookingId):null;
+  if(rb && rb.redeem){
+    var rs=svc(rb.redeem.serviceId), price=rs?+rs.price||0:0, v=+rb.redeem.value||0;
+    ui.draft.discount=rb.redeem.type==='free'?price:(rb.redeem.type==='percent'?Math.round(price*v)/100:Math.min(v,price));
+    ui.draft.notes='استبدال نقاط: '+rb.redeem.title;
+    if(rb.redeem.type==='free' && rs) items.forEach(function(it){ if(it.name===rs.name) it.points=0; });
+  }
   if(ui.draft.customerId){
     var c=cust(ui.draft.customerId);
     if(c){ ui.draft.name=c.name; ui.draft.phone=c.phone||''; }
@@ -1873,7 +1945,9 @@ ACTIONS['save-invoice']=function(){
     total:total, method:d.method, notes:d.notes||'', pointsEarned:earned, ts:Date.now(), bookingId:d.bookingId||'' };
   DB.invoices.push(invObj);
   if(c){
-    c.points=Math.max(0,(+c.points||0) - (+d.pointsUsed||0) + earned);
+    var what=items.map(function(it){ return it.name; }).join(' + ');
+    ptsAdd(c,-Math.min(+d.pointsUsed||0,custPoints(c)),'خصم على فاتورة: '+what,{inv:invObj.id});
+    ptsAdd(c,earned,what,{inv:invObj.id});
     if(!d.bookingId) bumpVisit(c);
   }
   save(); closeSheet(); ui.draft=null;
@@ -1900,7 +1974,7 @@ function rewardEarned(c, r){
     return Math.floor(visitsOf(c)/every) - claimedOf(c, r.id);
   }
   var at=+r.at||0; if(at<=0) return 0;
-  return Math.floor(custPoints(c)/at) - claimedOf(c, r.id);
+  return Math.floor(custPoints(c)/at);
 }
 function rewardProgress(c, r){
   if(r.kind==='visits'){
@@ -1911,15 +1985,17 @@ function rewardProgress(c, r){
     return { done: into, need: every, label: v+' زيارة من كل '+every };
   }
   var at=+r.at||1, p=custPoints(c);
-  var into2 = p % at;
-  if(p>0 && into2===0 && rewardEarned(c,r)>0) into2=at;
-  return { done: into2, need: at, label: p+' نقطة من كل '+at };
+  return { done: Math.min(p,at), need: at, label: p+' نقطة من '+at };
 }
 function rewardValueText(r){
   if(r.type==='free') return 'مجانًا';
   if(r.type==='percent') return 'خصم '+(+r.value||0)+'%';
   if(r.type==='amount') return 'خصم '+money(r.value);
   return '';
+}
+function rewardServiceField(sel){
+  return '<label class="field"><span>الخدمة (لمكافآت النقاط)</span><select class="input" id="r-svc"><option value="">العميلة تختار (للخصومات بس)</option>'+
+    DB.services.filter(function(x){ return x.active!==false; }).map(function(x){ return '<option value="'+x.id+'"'+(x.id===sel?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select></label>';
 }
 function activeRewards(){ return (DB.rewards||[]).filter(function(r){ return r.active!==false; }); }
 
@@ -1950,7 +2026,10 @@ ACTIONS['claim-reward']=function(el){
   var c=cust(el.getAttribute('data-cid')), r=(DB.rewards||[]).filter(function(x){ return x.id===el.getAttribute('data-rid'); })[0];
   if(!c||!r) return;
   c.claimed = c.claimed || {};
-  c.claimed[r.id] = claimedOf(c,r) + 1;
+  if(r.kind==='points'){
+    if(custPoints(c)<(+r.at||0)){ toast('النقاط مش كفاية'); return; }
+    ptsAdd(c,-r.at,'استبدال: '+(r.title||'مكافأة'));
+  } else c.claimed[r.id] = claimedOf(c,r) + 1;
   var o={ id:uid(), customerId:c.id, kind:'reward', title:(r.title||'مكافأة'), type:(r.type==='free'?'free':r.type),
     value:String(r.value||''), note:'مكافأة من برنامج الولاء', expires:addDays(today(),30), used:false, createdAt:Date.now() };
   DB.offers.push(o);
@@ -1990,6 +2069,7 @@ ACTIONS['new-reward']=function(){
     '<div class="two"><label class="field"><span>نوع المكافأة</span><select class="input" id="r-type">'+
       '<option value="free">خدمة مجانية</option><option value="amount">خصم مبلغ</option><option value="percent">خصم %</option></select></label>'+
     '<label class="field"><span>القيمة (لو خصم)</span><input class="input" id="r-value" type="number" value="0"></label></div>'+
+    rewardServiceField('')+
     '<p class="xs muted">أمثلة: «كل ٦ زيارات = استشوار مجاني»، «كل ١٠٠ نقطة = خصم ١٠٠ ج.م».</p>',
     '<button class="btn btn-primary" data-act="save-reward">حفظ</button>');
 };
@@ -2005,6 +2085,7 @@ ACTIONS['edit-reward']=function(el){
       ['free','amount','percent'].map(function(t){ return '<option value="'+t+'"'+(r.type===t?' selected':'')+'>'+(t==='free'?'خدمة مجانية':t==='amount'?'خصم مبلغ':'خصم %')+'</option>'; }).join('')+
       '</select></label>'+
     '<label class="field"><span>القيمة</span><input class="input" id="r-value" type="number" value="'+esc(r.value||0)+'"></label></div>'+
+    rewardServiceField(r.serviceId)+
     '<button class="btn btn-danger btn-block btn-sm" data-act="del-reward" data-id="'+r.id+'">حذف</button>',
     '<button class="btn btn-primary" data-act="save-reward" data-id="'+r.id+'">حفظ</button>');
 };
@@ -2016,7 +2097,9 @@ ACTIONS['save-reward']=function(el){
   var type=document.getElementById('r-type').value;
   var value=+document.getElementById('r-value').value||0;
   var id=el.getAttribute('data-id');
-  var obj={ id:id||uid(), title:title, kind:kind, every:(kind==='visits'?n:0), at:(kind==='points'?n:0),
+  var serviceId=(document.getElementById('r-svc')||{}).value||'';
+  if(kind==='points' && type==='free' && !serviceId){ toast('اختاري الخدمة المجانية'); return; }
+  var obj={ serviceId:serviceId, id:id||uid(), title:title, kind:kind, every:(kind==='visits'?n:0), at:(kind==='points'?n:0),
     type:type, value:value, active:true };
   if(id){
     var r=DB.rewards.filter(function(x){ return x.id===id; })[0];
@@ -2566,7 +2649,9 @@ function mergeList(localArr, serverArr, tomb){
     if(!r || !r.id) return;
     var cur = byId[r.id];
     if(!cur){ byId[r.id] = r; return; }
-    if(recTime(r) > recTime(cur)) byId[r.id] = r;
+    var win = recTime(r) > recTime(cur) ? r : cur;
+    if(cur.ledger || r.ledger) win.ledger = ptsMerge_(cur, r);
+    byId[r.id] = win;
   }
   (serverArr || []).forEach(add);
   (localArr || []).forEach(add);
@@ -3116,6 +3201,12 @@ function profileBody(p){
   h+='<button class="btn btn-primary btn-block" data-act="me-book-new">'+(lang()==='en'?'Book a new appointment':'احجزي موعد جديد')+'</button>';
   var en=lang()==='en';
   if(p.mustChangePass) h+='<div class="card tight" style="margin-top:10px;background:#fff9e9;border-color:#ead8a7;color:#6e5520">'+(en?'You are using a temporary password. Change it in account settings to protect your profile.':'إنتي لسه بتستخدمي باسورد مؤقت. غيّريه من إعدادات الحساب لحماية ملفك.')+'</div>';
+  h+=redeemHTML(p,en);
+  if(p.pointsLog){
+    h+='<div class="sec-title">'+(en?'Points history':'سجل نقاطك')+'</div>';
+    if(p.pointsLog.next) h+='<p class="xs muted">'+esc(en?p.pointsLog.next.pts+' points expire after '+fmtDate(p.pointsLog.next.d):p.pointsLog.next.pts+' نقطة هتنتهي بعد '+fmtDate(p.pointsLog.next.d))+'</p>';
+    h+=ptsHistoryHTML(p.pointsLog,en);
+  }
   h+='<div class="sec-title">'+(en?'Account settings':'إعدادات حسابك')+'</div>'+ 
     '<div class="card"><p class="xs muted">'+(en?'Change your password or add an email. Enter your current password to save.':'تقدري تغيّري الباسورد أو تضيفي إيميل. اكتبي الباسورد الحالي عشان نحفظ التعديل.')+'</p>'+ 
     '<div class="kv"><span class="k">'+(en?'Current phone':'رقم الموبايل الحالي')+'</span><span dir="ltr">'+esc(p.phone||'')+'</span></div>'+ 
@@ -3166,6 +3257,65 @@ function profileBody(p){
   h+='<p class="xs muted center" style="margin:14px 0 24px">شكراً إنك معانا 💕</p>';
   return h;
 }
+
+function redeemSlots(h,date){
+  var out=[], from=mins(h.o), to=mins(h.c), step=+h.m||30;
+  if(!date || date<today() || (h.x||[]).indexOf(dayIdx(date))>=0) return out;
+  if(to<=from) to=from+step*8;
+  for(var m=from;m+step<=to+1;m+=step){
+    var t=hm(m);
+    if((h.full||[]).indexOf(date+' '+t)<0 && !(date===today() && t<=nowHM())) out.push(t);
+  }
+  return out;
+}
+function redeemHTML(p,en){
+  var d=p.redeem; if(!d || !d.items.length) return '';
+  var u=ui.redeem||{};
+  var h='<div class="sec-title">'+(en?'Redeem your points':'بدّلي نقاطك')+'</div><div class="card">';
+  d.items.forEach(function(r){
+    var ok=p.points>=r.cost, open=u.rid===r.id;
+    h+='<div class="item"><div style="flex:1;min-width:0"><div class="n">'+esc(r.title)+'</div><div class="m">'+esc(r.cost)+(en?' points':' نقطة')+' · '+esc(r.value)+
+      (ok?'':esc(en?' · '+(r.cost-p.points)+' more needed':' · فاضلك '+(r.cost-p.points)))+'</div></div>'+
+      '<button class="btn btn-sm'+(ok&&!open?' btn-primary':'')+'" data-act="rd-pick" data-id="'+esc(r.id)+'"'+(ok?'':' disabled style="opacity:.45"')+'>'+(open?(en?'Close':'اقفلي'):(en?'Redeem':'بدّلي'))+'</button></div>';
+    if(!open || !ok) return;
+    h+='<label class="field"><span>'+(en?'Service':'الخدمة')+'</span><select class="input" id="rd-svc" data-onchange="rd-svc">'+
+      (r.services.length>1?'<option value="">'+(en?'Choose a service':'اختاري الخدمة')+'</option>':'')+
+      r.services.map(function(x){ return '<option value="'+esc(x.id)+'"'+(u.svc===x.id?' selected':'')+'>'+esc(en?x.ne:x.n)+'</option>'; }).join('')+'</select></label>'+
+      '<label class="field"><span>'+(en?'Date':'اليوم')+'</span><input class="input" type="date" id="rd-date" data-onchange="rd-date" min="'+today()+'" max="'+addDays(today(),60)+'" value="'+esc(u.date||'')+'"></label>';
+    if(u.date){
+      var slots=redeemSlots(d.hours,u.date);
+      h+=slots.length?'<div class="pill-row">'+slots.map(function(t){ return '<button class="chip'+(u.time===t?' on':'')+'" data-act="rd-time" data-t="'+t+'">'+esc(fmtTime(t))+'</button>'; }).join('')+'</div>'
+        :'<p class="xs muted">'+(en?'No times on this day. Choose another day.':'مفيش مواعيد في اليوم ده. اختاري يوم تاني.')+'</p>';
+    }
+    h+='<button class="btn btn-primary btn-block" style="margin:10px 0" data-act="rd-confirm">'+(u.busy?(en?'Booking…':'بنحجز…'):(en?'Redeem and book':'أكدي الاستبدال والحجز'))+'</button>';
+  });
+  return h+'</div>';
+}
+ACTIONS['rd-pick']=function(el){
+  var id=el.getAttribute('data-id');
+  if(ui.redeem && ui.redeem.rid===id) ui.redeem=null;
+  else {
+    var r=ui.me.p.redeem.items.filter(function(x){ return x.id===id; })[0];
+    ui.redeem={rid:id,svc:r.services.length===1?r.services[0].id:'',date:'',time:''};
+  }
+  render();
+};
+ACTIONS['rd-svc']=function(el){ ui.redeem.svc=el.value; };
+ACTIONS['rd-date']=function(el){ ui.redeem.date=el.value; ui.redeem.time=''; render(); };
+ACTIONS['rd-time']=function(el){ ui.redeem.time=el.getAttribute('data-t'); render(); };
+ACTIONS['rd-confirm']=function(){
+  var u=ui.redeem, m=meStore()||{}, url=pubBackendURL(), en=lang()==='en';
+  if(!u || u.busy) return;
+  if(!u.svc || !u.date || !u.time){ toast(en?'Choose service, date and time':'اختاري الخدمة واليوم والساعة'); return; }
+  if(!url || !m.sid){ toast(en?'Please sign in again':'ادخلي على حسابك تاني'); return; }
+  u.busy=true; render();
+  pubPost(url,{action:'redeem',sid:m.sid,rewardId:u.rid,serviceId:u.svc,date:u.date,time:u.time}).then(function(r){
+    u.busy=false;
+    if(!r || !r.ok){ toast((r&&r.error)||'مش قادر أكمل الاستبدال'); loadMe(true); render(); return; }
+    ui.redeem=null; ui.me={sid:m.sid,ok:true,salon:r.salon,p:r.p}; render();
+    toast(en?'Booked. Your points were redeemed ✅':'اتحجز معادك واتخصمت النقاط ✅');
+  }).catch(function(){ u.busy=false; render(); toast(en?'Connection problem. Check your bookings before trying again.':'مشكلة في الاتصال. راجعي حجوزاتك قبل ما تحاولي تاني'); });
+};
 
 function viewMePage(){
   var s = DB.settings || {};
@@ -4460,6 +4610,53 @@ function out_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
+/* ---------- سجل النقاط (صلاحية ٣ شهور) ---------- */
+var PTS_START='2026-12-31';
+function ptsExpiry_(d){
+  var a=String(d).split('-'), y=+a[0], m=+a[1]-1+3, day=+a[2];
+  y+=Math.floor(m/12); m%=12;
+  var last=new Date(Date.UTC(y,m+1,0)).getUTCDate(); day=Math.min(day,last);
+  return y+'-'+(m<9?'0':'')+(m+1)+'-'+(day<10?'0':'')+day;
+}
+function ptsBase_(c){
+  if(c.ledger) return c.ledger;
+  var p=+c.points||0;
+  return p>0?[{id:'open-'+c.id,ts:0,d:PTS_START,pts:p,why:'رصيد سابق'}]:[];
+}
+function ptsState_(c,bookings,deleted,todayKey){
+  var byBk={}; (bookings||[]).forEach(function(b){ byBk[b.id]=b; });
+  var list=ptsBase_(c).slice().sort(function(a,b){ return String(a.d).localeCompare(String(b.d))||(a.ts||0)-(b.ts||0); });
+  var lots=[], rows=[];
+  list.forEach(function(e){
+    var off=!!e.void || !!(e.bk && ((deleted||{})[e.bk] || (byBk[e.bk]&&byBk[e.bk].status==='cancelled')));
+    var row={d:e.d,pts:+e.pts||0,why:e.why||'',off:off,expires:'',expired:0};
+    rows.push(row);
+    if(off) return;
+    if(row.pts>0){ row.expires=ptsExpiry_(e.d); lots.push({left:row.pts,row:row}); return; }
+    var need=-row.pts;
+    lots.forEach(function(l){
+      if(need<=0 || l.row.expires<e.d) return;
+      var t=Math.min(l.left,need); l.left-=t; need-=t;
+    });
+  });
+  var bal=0, next=null;
+  lots.forEach(function(l){
+    if(l.row.expires<todayKey){ l.row.expired=l.left; return; }
+    bal+=l.left;
+    if(l.left>0 && (!next || l.row.expires<next.d)) next={d:l.row.expires,pts:l.left};
+  });
+  rows.reverse();
+  return {balance:bal,rows:rows,next:next};
+}
+function ptsMerge_(a,b){
+  var map={}, out=[];
+  ptsBase_(a).concat(ptsBase_(b)).forEach(function(e){
+    if(!map[e.id]){ map[e.id]=e; out.push(e); }
+    else if(e.void) map[e.id].void=true;
+  });
+  return out;
+}
+
 function fullState_() {
   var st = {};
   for (var i = 0; i < TYPES.length; i++) st[TYPES[i]] = readType_(TYPES[i]);
@@ -4537,7 +4734,9 @@ function saveAll_(body) {
       }
       var iu = Number(inc.updatedAt || inc.createdAt || 0);
       var ou = old ? Number(old.updatedAt || old.createdAt || 0) : -1;
-      if (!old || iu >= ou) byId[inc.id] = inc;
+      var win = (!old || iu >= ou) ? inc : old;
+      if (old && (old.ledger || inc.ledger)) win.ledger = ptsMerge_(old, inc);
+      byId[inc.id] = win;
     }
 
     var out = [];
@@ -4751,14 +4950,17 @@ function profileOf_(c) {
   history.sort(function (x, y) { return String(y.d).localeCompare(String(x.d)); });
 
   var visits = Number(c.visits) || 0;
-  var points = Number(c.points) || 0;
+  var todayKey = Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd');
+  var allBookings = readType_('bookings');
+  var log = ptsState_(c, allBookings, (readKV_('tomb') || {}).bookings, todayKey);
+  var points = log.balance;
   var claimed = c.claimed || {};
   var rules = readType_('rewards').filter(function (r) { return r.active !== false; });
   var rewards = rules.map(function (r) {
     var need = Number(r.kind === 'visits' ? r.every : r.at) || 1;
     var base = r.kind === 'visits' ? visits : points;
-    var done = base % need;
-    var available = Math.floor(base / need) - (Number(claimed[r.id]) || 0);
+    var done = r.kind === 'visits' ? base % need : Math.min(base, need);
+    var available = Math.floor(base / need) - (r.kind === 'visits' ? (Number(claimed[r.id]) || 0) : 0);
     if (base > 0 && done === 0 && available > 0) done = need;
     return {
       title: r.title, kind: r.kind, need: need, done: done,
@@ -4792,9 +4994,78 @@ function profileOf_(c) {
       name: c.name, userId: customerCode_(c),
       phone: c.phone || '', email: c.email || '', mustChangePass: !!c.mustChangePass,
       since: c.createdAt ? Utilities.formatDate(new Date(Number(c.createdAt)), tz_(), 'yyyy-MM-dd') : '',
-      birthday: c.birthday || '', visits: visits, points: points, rewards: rewards, offers: offers, upcoming:upcoming, history: history.slice(0, 20)
+      birthday: c.birthday || '', visits: visits, points: points, rewards: rewards, offers: offers, upcoming:upcoming, history: history.slice(0, 20), pointsLog: log, redeem: redeemInfo_(rules, allBookings, todayKey)
     }
   };
+}
+
+function redeemInfo_(rules, bookings, todayKey) {
+  var st = readKV_('settings') || {};
+  if (st.pointsOn === false) return { items: [], hours: {} };
+  var services = readType_('services').filter(function (x) { return x.active !== false; });
+  var items = [];
+  rules.forEach(function (r) {
+    if (r.kind !== 'points' || !(Number(r.at) > 0)) return;
+    if (r.type === 'free' && !r.serviceId) return;
+    var list = services.filter(function (x) { return !r.serviceId || x.id === r.serviceId; })
+      .map(function (x) { return { id: x.id, n: x.name, ne: x.nameEn || x.name }; });
+    if (!list.length) return;
+    items.push({ id: r.id, title: r.title, cost: Number(r.at), type: r.type, amount: Number(r.value) || 0,
+      value: r.type === 'free' ? 'مجانًا' : (r.type === 'percent' ? 'خصم ' + r.value + '%' : 'خصم ' + r.value), services: list });
+  });
+  var count = {};
+  bookings.forEach(function (b) {
+    if (b.date < todayKey || (b.status !== 'pending' && b.status !== 'confirmed')) return;
+    var k = b.date + ' ' + b.time; count[k] = (count[k] || 0) + 1;
+  });
+  return { items: items, hours: { o: st.openTime || '10:00', c: st.closeTime || '22:00', m: Number(st.slotMinutes) || 30,
+    x: (st.closedDays || []).map(Number), full: Object.keys(count).filter(function (k) { return count[k] >= 3; }) } };
+}
+
+/* بيتنادى جوه القفل بتاع doPost، فمستحيل النقاط تتخصم مرتين */
+function redeem_(body) {
+  var sid = String(body.sid || '');
+  var session = readType_('sessions').filter(function (x) { return x.id === sid && Number(x.exp || 0) > Date.now(); })[0];
+  if (!sid || !session) return { ok: false, error: 'الجلسة انتهت، ادخلي تاني' };
+  var customers = readType_('customers');
+  var c = customers.filter(function (x) { return x.id === session.customerId; })[0];
+  if (!c) return { ok: false, error: 'الحساب مش موجود' };
+  var now = new Date();
+  var todayKey = Utilities.formatDate(now, tz_(), 'yyyy-MM-dd');
+  var bookings = readType_('bookings');
+  var info = redeemInfo_(readType_('rewards').filter(function (r) { return r.active !== false; }), bookings, todayKey);
+  var item = info.items.filter(function (x) { return x.id === body.rewardId; })[0];
+  var service = item && item.services.filter(function (x) { return x.id === body.serviceId; })[0];
+  if (!service) return { ok: false, error: 'العرض ده مش متاح دلوقتي' };
+
+  var date = String(body.date || ''), time = String(body.time || ''), h = info.hours;
+  function toMin(t) { var a = String(t).split(':'); return Number(a[0]) * 60 + Number(a[1]); }
+  var from = toMin(h.o), to = toMin(h.c), t = toMin(time);
+  if (to <= from) to = from + h.m * 8;
+  var maxKey = Utilities.formatDate(new Date(now.getTime() + 60 * 86400000), tz_(), 'yyyy-MM-dd');
+  var valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && /^\d{2}:\d{2}$/.test(time) && date >= todayKey && date <= maxKey &&
+    h.x.indexOf(new Date(date + 'T12:00:00Z').getUTCDay()) < 0 && t >= from && t + h.m <= to + 1 && (t - from) % h.m === 0 &&
+    !(date === todayKey && time <= Utilities.formatDate(now, tz_(), 'HH:mm'));
+  if (!valid) return { ok: false, error: 'المعاد ده مش متاح' };
+  if (h.full.indexOf(date + ' ' + time) >= 0) return { ok: false, error: 'المعاد اتحجز، اختاري معاد تاني' };
+
+  var balance = ptsState_(c, bookings, (readKV_('tomb') || {}).bookings, todayKey).balance;
+  if (balance < item.cost) return { ok: false, error: 'نقاطك مش كفاية' };
+
+  var booking = { id: 'bk-' + Date.now().toString(36) + rand_(4), date: date, time: time, name: c.name, phone: c.phone || '',
+    email: c.email || '', customerId: c.id, serviceNames: [service.n], serviceIds: [service.id],
+    note: '🎁 استبدال ' + item.cost + ' نقطة: ' + item.title, status: 'pending', source: 'redeem', createdAt: Date.now(),
+    redeem: { title: item.title, type: item.type, value: item.amount, cost: item.cost, serviceId: service.id } };
+  bookings.push(booking);
+  c.ledger = ptsBase_(c).slice();
+  c.ledger.push({ id: 'rd-' + booking.id, ts: Date.now(), d: todayKey, pts: -item.cost, why: item.title + ' (' + service.n + ')', bk: booking.id });
+  c.points = balance - item.cost;
+  c.updatedAt = Date.now();
+  writeType_('customers', customers);
+  writeType_('bookings', bookings);
+  bumpRev_();
+  try { notify_(booking, readKV_('settings')); } catch (e) {}
+  return profileOf_(c);
 }
 
 function adminKeyOK_(body){var expected=String(PropertiesService.getScriptProperties().getProperty('ADMIN_KEY')||'');var supplied=String((body&&body.adminKey)||'');return expected.length>=32&&supplied.length>=32&&supplied===expected;}
@@ -4831,6 +5102,7 @@ function doPost(e) {
     if (action === 'rate') return out_(rate_(body));
     if (action === 'login') return out_(login_(body));
     if (action === 'me') return out_(me_(body));
+    if (action === 'redeem') return out_(redeem_(body));
     if (action === 'accountUpdate') return out_(accountUpdate_(body));
     if (action === 'setpass') return out_(setpass_(body));
     if (action === 'notifytest') return out_(notifyTest_());
